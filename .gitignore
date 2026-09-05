@@ -1,0 +1,21 @@
+# MSVC
+.vs/
+x64/
+Debug/
+Release/
+*.user
+*.suo
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.ipch
+*.aps
+
+# build.bat and the solution write here, including the metadata images and delta
+build/
+
+# Copies of game metadata used as metadec input, and anything metadec wrote beside them
+*.dat
+*.delta
