@@ -481,7 +481,8 @@ BOOL APIENTRY DllMain(HMODULE mod, DWORD reason, LPVOID) {
     if (slash) *slash = 0;
 
     InitializeCriticalSection(&g_log_cs);
-    g_log = fopen(path_in_dir("tushonka.log").c_str(), "w");
+    DeleteFileA(path_in_dir("tushonka.log").c_str());
+    g_log = fopen(path_in_dir("tushonka.log").c_str(), "a");
 
     HMODULE up = GetModuleHandleW(L"UnityPlayer.dll");
     if (up) {

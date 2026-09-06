@@ -14,8 +14,11 @@ if errorlevel 1 exit /b 1
 ml64 /nologo /c /Fo build\forward.obj dll\forward.asm
 if errorlevel 1 exit /b 1
 
+rc /nologo /fo build\version.res dll\version.rc
+if errorlevel 1 exit /b 1
+
 cl /nologo /std:c++20 /O2 /EHsc /W3 /LD /Fe:build\version.dll /Fo:build\ ^
-   dll\proxy.cpp build\forward.obj /link /OUT:build\version.dll
+   dll\proxy.cpp build\forward.obj build\version.res /link /OUT:build\version.dll
 if errorlevel 1 exit /b 1
 
 copy /y tools\hdiffz\hdiffz.exe build\ >nul

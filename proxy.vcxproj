@@ -74,9 +74,11 @@
   <ItemGroup>
     <ClCompile Include="dll\proxy.cpp" />
     <MASM Include="dll\forward.asm" />
+    <ResourceCompile Include="dll\version.rc" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\pe.h" />
+    <ClInclude Include="dll\version.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
