@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>gatereport</AssemblyName>
+    <RootNamespace>SPTushonka.PrePatch.Loader</RootNamespace>
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <Configuration>Release</Configuration>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>$(MSBuildThisFileDirectory)..\..\build\gatereport\</OutputPath>
+    <!-- The decoder sources come from the modules repo and Iced from the game's BepInEx. Override either path with -p. -->
+    <ModulesDir Condition="'$(ModulesDir)' == ''">$(MSBuildThisFileDirectory)..\..\..\modules</ModulesDir>
+    <GameDir Condition="'$(GameDir)' == ''">D:/SPT-5.0.0/DEV</GameDir>
+  </PropertyGroup>
+  <!-- The prepatcher's decoder compiled as is, so the report shows exactly what it will do to a build. -->
+  <ItemGroup>
+    <Compile Include="$(ModulesDir)/SPTushonka.PrePatch/Loader/GateDecoder.cs" />
+    <Compile Include="$(ModulesDir)/SPTushonka.PrePatch/Loader/PeView.cs" />
+    <Compile Include="$(ModulesDir)/SPTushonka.PrePatch/Loader/FieldDefaultFinder.cs" />
+    <Compile Include="$(ModulesDir)/SPTushonka.PrePatch/Loader/X64.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="Iced"><HintPath>$(GameDir)/BepInEx/core/Iced.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

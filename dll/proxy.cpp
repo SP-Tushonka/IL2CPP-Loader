@@ -47,7 +47,7 @@ const char* const kForwardNames[17] = {
     "VerLanguageNameA", "VerLanguageNameW", "VerQueryValueA", "VerQueryValueW",
 };
 
-constexpr char kSep = 92;
+constexpr char kSep = '\\';
 
 char             g_dir[MAX_PATH] = {};
 FILE*            g_log = nullptr;

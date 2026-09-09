@@ -110,7 +110,6 @@ bool decode(std::vector<uint8_t>& b, Decoded& out, void (*log)(const char*)) {
 
     if (plain) {
         say(log, "stage2: body already plaintext, no outer cipher");
-        out.was_ciphered = false;
         return true;
     }
 
@@ -121,9 +120,6 @@ bool decode(std::vector<uint8_t>& b, Decoded& out, void (*log)(const char*)) {
         const int z = score_candidate(b, n, window, r);
         if (z > best_score) { best_score = z; best = r; }
     }
-    out.reduced   = best;
-    out.zero_hits = best_score;
-    out.was_ciphered = true;
     say(log, "stage2: reduced=%u (%d/%zu tail zero hits)", best, best_score, window);
 
     const std::vector<uint8_t> ks = build_keystream(best, n);

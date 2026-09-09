@@ -23,6 +23,7 @@ struct Image {
 
 inline uint16_t rd16(const uint8_t* b, size_t o) { uint16_t v; memcpy(&v, b + o, 2); return v; }
 inline uint32_t rd32(const uint8_t* b, size_t o) { uint32_t v; memcpy(&v, b + o, 4); return v; }
+inline uint64_t rd64(const uint8_t* b, size_t o) { uint64_t v; memcpy(&v, b + o, 8); return v; }
 
 inline bool parse(Image& img, const uint8_t* base, size_t size, bool is_image) {
     if (size < 0x40) return false;

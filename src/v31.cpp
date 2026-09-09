@@ -2,6 +2,8 @@
 
 #include <cstring>
 
+#include "metacrypto.h"
+
 namespace v31 {
 
 const char* const kSectionNames[kSectionCount] = {
@@ -16,11 +18,6 @@ const char* const kSectionNames[kSectionCount] = {
 };
 
 namespace {
-
-constexpr uint32_t kKeyMod = 0x8BA;
-constexpr uint64_t kMult   = 0x1657A1;
-constexpr uint64_t kAdd    = 0x3CF8479F;
-constexpr uint64_t kFinal  = 0xC4653218;
 
 // 16 x u32, then 8 x u16, then 2 x u32.
 int field_width(int i) { return (i >= 16 && i < 24) ? 2 : 4; }
@@ -39,7 +36,7 @@ void field_offsets_canonical(int32_t out[kTypeDefFields]) {
 
 // The packer shuffles the field order with one constant derived from rawkey.
 void field_offsets(uint32_t rawkey, int32_t out[kTypeDefFields]) {
-    const uint64_t base = (kAdd + kMult * (uint64_t)(rawkey % kKeyMod)) % kFinal;
+    const uint64_t base = (meta::KEY_ADD + meta::KEY_MULT * (uint64_t)(rawkey % meta::KEY_MOD)) % meta::KEY_FINAL;
     int order[kTypeDefFields];
     for (int i = 0; i < kTypeDefFields; ++i) order[i] = i;
     for (int i = 0; i < kTypeDefFields; ++i) {

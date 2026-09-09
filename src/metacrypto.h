@@ -17,12 +17,9 @@ constexpr uint32_t V31_SANITY  = 0xFAB11BAF;
 constexpr int32_t  V31_VERSION = 31;
 
 struct Decoded {
-    uint32_t    rawkey  = 0;   // stage 1 key, also seeds the typedef field permutation
-    uint32_t    g_C     = 0;   // section pair offset bias
-    uint32_t    reduced = 0;   // stage 2 shuffle seed
-    int         zero_hits = 0; // score of `reduced` out of the window
-    std::string version;       // e.g. "1.1.0.1.46911"
-    bool        was_ciphered = false;
+    uint32_t    rawkey = 0;  // stage 1 key, also seeds the typedef field permutation
+    uint32_t    g_C    = 0;  // section pair offset bias
+    std::string version;     // e.g. "1.1.0.1.46911"
 };
 
 // Fixed 32-bit bit permutation applied to each dword of the key blob.

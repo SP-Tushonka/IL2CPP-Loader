@@ -1,13 +1,12 @@
 #include "gareg.h"
 
 #include <cstring>
-#include <unordered_map>
 
 namespace gareg {
 namespace {
 
-inline uint32_t rd32(const uint8_t* b, int64_t o) { uint32_t v; memcpy(&v, b + o, 4); return v; }
-inline uint64_t rd64(const uint8_t* b, int64_t o) { uint64_t v; memcpy(&v, b + o, 8); return v; }
+using pe::rd32;
+using pe::rd64;
 
 int64_t va_to_off(const pe::Image& img, uint64_t va) {
     if (va < (uint64_t)kImageBase) return -1;

@@ -8,7 +8,7 @@ cd /d "%~dp0"
 if not exist build mkdir build
 
 cl /nologo /std:c++20 /O2 /EHsc /W3 /Fe:build\metadec.exe /Fo:build\ ^
-   tools\metadec\main.cpp tools\metadec\finders.cpp src\metacrypto.cpp src\gareg.cpp src\v31.cpp
+   tools\metadec\main.cpp tools\metadec\solver.cpp src\metacrypto.cpp src\gareg.cpp src\v31.cpp
 if errorlevel 1 exit /b 1
 
 ml64 /nologo /c /Fo build\forward.obj dll\forward.asm
@@ -23,4 +23,7 @@ if errorlevel 1 exit /b 1
 
 copy /y tools\hdiffz\hdiffz.exe build\ >nul
 
-echo built build\metadec.exe and build\version.dll
+dotnet build tools\gatereport\gatereport.csproj -c Release --nologo -v q
+if errorlevel 1 exit /b 1
+
+echo built build\metadec.exe, build\version.dll and build\gatereport\gatereport.exe

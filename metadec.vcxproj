@@ -68,13 +68,13 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="tools\metadec\main.cpp" />
-    <ClCompile Include="tools\metadec\finders.cpp" />
+    <ClCompile Include="tools\metadec\solver.cpp" />
     <ClCompile Include="src\metacrypto.cpp" />
     <ClCompile Include="src\gareg.cpp" />
     <ClCompile Include="src\v31.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="tools\metadec\finders.h" />
+    <ClInclude Include="tools\metadec\solver.h" />
     <ClInclude Include="src\metacrypto.h" />
     <ClInclude Include="src\gareg.h" />
     <ClInclude Include="src\v31.h" />

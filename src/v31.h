@@ -21,10 +21,8 @@ struct Section {
 };
 
 struct Layout {
-    Section  section[kSectionCount];
-    uint32_t typedef_slot_offset = 0;  // where typeDefinitions lives in the decoded body
-    uint32_t typedef_count = 0;
-    bool     ok = false;
+    Section section[kSectionCount];
+    bool    ok = false;
 };
 
 // Il2CppTypeDefinition field offsets, canonical and as permuted by rawkey. 16 x u32, 8 x u16, 2 x u32.
