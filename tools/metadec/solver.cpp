@@ -335,13 +335,17 @@ bool Solver::solve_all() {
         const int64_t rec = off_[S_genericContainers] + r * 16;
         gparams_n = std::max(gparams_n, (int64_t)i32(rec + 12) + i32(rec + 4));
     }
+    
     const Valid gparams_valid = [=](int64_t off) {
-        int64_t ok = 0;
-        for (int64_t r = 0; r < gparams_n; ++r) {
-            const int32_t owner = i32(off + r * 16);
-            if (owner >= 0 && owner < containers_n) ++ok;
+        for (int64_t r = 0; r < containers_n; ++r) {
+            const int64_t rec = off_[S_genericContainers] + r * 16;
+            const int32_t argc = i32(rec + 4), gps = i32(rec + 12);
+            for (int32_t k = 0; k < argc; ++k) {
+                const int64_t p = off + ((int64_t)gps + k) * 16;
+                if (gps + k >= gparams_n || i32(p) != r || u16(p + 12) != k) return false;
+            }
         }
-        return ok / (double)gparams_n > 0.999;
+        return true;
     };
     const Pre gparams_pre = [=](int64_t off) {
         return u32s(off) < (uint32_t)containers_n && u32s(off + 16) < (uint32_t)containers_n;
