@@ -412,7 +412,6 @@ bool Solver::solve_all() {
         const int64_t rec = off_[S_assemblies] + r * 64;
         refasm_n = std::max(refasm_n, (int64_t)i32(rec + 8) + i32(rec + 12));
     }
-    settle(S_referencedAssemblies, refasm_n * 4, small_array(refasm_n, (uint32_t)asm_n), small_pre((uint32_t)asm_n), 4);
 
     // attributeDataRange keeps one end sentinel whose startOffset is the attributeData size
     const Valid ranges_valid = [=](int64_t off) {
@@ -505,6 +504,9 @@ bool Solver::solve_all() {
         return true;
     };
     if (!settle(S_vtableMethods, vtable_n * 4, vtable_valid, vtable_pre, 4)) return false;
+
+    // Settled after the type index tables, whose small trailing values it would otherwise swallow
+    settle(S_referencedAssemblies, refasm_n * 4, small_array(refasm_n, (uint32_t)asm_n), small_pre((uint32_t)asm_n), 4);
 
     // string literals: (length, dataIndex) records where each dataIndex is the running total
     Chain c = longest_chain(
