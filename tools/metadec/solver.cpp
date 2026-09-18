@@ -217,6 +217,21 @@ private:
     Pre type_pre() const {
         return [=](int64_t off) { return type_index(off) && type_index(off + 4) && type_index(off + 8); };
     }
+    // Exported type definitions are distinct typedef indices, which zero padding never is
+    Valid typedef_set(int64_t n) const {
+        return [=](int64_t off) {
+            if (n <= 0) return false;
+            std::vector<uint32_t> seen;
+            seen.reserve((size_t)n);
+            for (int64_t k = 0; k < n; ++k) {
+                const uint32_t v = u32(off + k * 4);
+                if (v >= (uint32_t)in_.td_count) return false;
+                seen.push_back(v);
+            }
+            std::sort(seen.begin(), seen.end());
+            return std::adjacent_find(seen.begin(), seen.end()) == seen.end();
+        };
+    }
     Valid small_array(int64_t n, uint32_t limit) const {
         return [=](int64_t off) {
             for (int64_t k = 0; k < n; ++k) if (u32(off + k * 4) >= limit) return false;
@@ -600,7 +615,7 @@ bool Solver::solve_all() {
             place(S_attributeData, r.a, attr_data_size);
         } else if (!placed_[S_stringLiteralData] && fits(size, literal_data_size)) {
             place(S_stringLiteralData, r.a, literal_data_size);
-        } else if (!placed_[S_exportedTypeDefinitions] && size % 4 == 0 && size < (1 << 20) && small_array(size / 4, (uint32_t)td_count)(r.a)) {
+        } else if (!placed_[S_exportedTypeDefinitions] && size % 4 == 0 && size < (1 << 20) && typedef_set(size / 4)(r.a)) {
             place(S_exportedTypeDefinitions, r.a, size);
         } else if (!placed_[S_fieldAndParameterDefaultValueData] && size > default_data_max && size < default_data_max + 4096) {
             place(S_fieldAndParameterDefaultValueData, r.a, size);
@@ -646,6 +661,21 @@ bool Solver::solve_all() {
                 pending.erase(pending.begin() + lo);
                 done = true;
             }
+        // The exported table has no size of its own, so it takes what a region leaves beside one pending section
+        for (size_t i = 0; i < pending.size() && !done && !placed_[S_exportedTypeDefinitions]; ++i) {
+            const Pending& p = pending[i];
+            const int64_t rest = size - p.size;
+            if (rest <= 0 || rest % 4 || p.size % 4) continue;
+            const Valid exported = typedef_set(rest / 4);
+            int64_t po = -1, eo = -1;
+            if (exported(r.a) && (!p.valid || p.valid(r.a + rest))) { eo = r.a; po = r.a + rest; }
+            else if ((!p.valid || p.valid(r.a)) && exported(r.a + p.size)) { po = r.a; eo = r.a + p.size; }
+            if (po < 0) continue;
+            place(S_exportedTypeDefinitions, eo, rest);
+            place(p.sec, po, p.size);
+            pending.erase(pending.begin() + i);
+            done = true;
+        }
     }
     for (const Pending& p : pending) say("  %-40s unresolved", v31::kSectionNames[p.sec]);
     return pending.empty();
