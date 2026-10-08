@@ -390,6 +390,17 @@ HMODULE WINAPI hook_LoadLibraryExW(LPCWSTR name, HANDLE file, DWORD flags) {
     return h;
 }
 
+// UnityPlayer's only mutex is the forceSingleInstance lock. A name per process lets a second copy start.
+decltype(&CreateMutexA) real_CreateMutexA = nullptr;
+
+HANDLE WINAPI hook_CreateMutexA(LPSECURITY_ATTRIBUTES attrs, BOOL owner, LPCSTR name) {
+    if (!name) return real_CreateMutexA(attrs, owner, name);
+    char unique[MAX_PATH] = {};
+    snprintf(unique, sizeof unique, "%s.%lu", name, GetCurrentProcessId());
+    logf("instance: single instance lock renamed to %s", unique);
+    return real_CreateMutexA(attrs, owner, unique);
+}
+
 void hook_unity_player(HMODULE up) {
     Import table[] = {
         {"ADVAPI32.dll", "OpenSCManagerA",       (void*)hook_OpenSCManagerA,       (void**)&real_OpenSCManagerA},
@@ -399,8 +410,9 @@ void hook_unity_player(HMODULE up) {
         {"KERNEL32.dll", "LoadLibraryA",         (void*)hook_LoadLibraryA,         (void**)&real_LoadLibraryA},
         {"KERNEL32.dll", "LoadLibraryW",         (void*)hook_LoadLibraryW,         (void**)&real_LoadLibraryW},
         {"KERNEL32.dll", "LoadLibraryExW",       (void*)hook_LoadLibraryExW,       (void**)&real_LoadLibraryExW},
+        {"KERNEL32.dll", "CreateMutexA",         (void*)hook_CreateMutexA,         (void**)&real_CreateMutexA},
     };
-    g_hooked = hook_imports(up, "unityplayer", table, 7) == 7;
+    g_hooked = hook_imports(up, "unityplayer", table, 8) == 8;
 }
 
 // UnityPlayer is occasionally not in the module list yet when DllMain runs.
@@ -422,7 +434,6 @@ DWORD WINAPI retry_hook(LPVOID) {
 LONG WINAPI on_exception(PEXCEPTION_POINTERS info) {
     static LONG reported = 0;
     if (info->ExceptionRecord->ExceptionCode != EXCEPTION_ACCESS_VIOLATION) return EXCEPTION_CONTINUE_SEARCH;
-    if (InterlockedIncrement(&reported) > 4) return EXCEPTION_CONTINUE_SEARCH;
 
     void*   at  = info->ExceptionRecord->ExceptionAddress;
     HMODULE mod = nullptr;
@@ -433,6 +444,9 @@ LONG WINAPI on_exception(PEXCEPTION_POINTERS info) {
     }
     const char* leaf = strrchr(name, kSep);
     leaf = leaf ? leaf + 1 : name;
+    // Managed null references surface as access violations raised through KERNELBASE and are handled.
+    if (_stricmp(leaf, "KERNELBASE.dll") == 0) return EXCEPTION_CONTINUE_SEARCH;
+    if (InterlockedIncrement(&reported) > 4) return EXCEPTION_CONTINUE_SEARCH;
     const bool      has_info = info->ExceptionRecord->NumberParameters >= 2;
     const ULONG_PTR op   = has_info ? info->ExceptionRecord->ExceptionInformation[0] : 0;
     const ULONG_PTR addr = has_info ? info->ExceptionRecord->ExceptionInformation[1] : 0;
@@ -441,6 +455,22 @@ LONG WINAPI on_exception(PEXCEPTION_POINTERS info) {
     logf("       rcx=0x%llX rdx=0x%llX r8=0x%llX r9=0x%llX",
          (unsigned long long)info->ContextRecord->Rcx, (unsigned long long)info->ContextRecord->Rdx,
          (unsigned long long)info->ContextRecord->R8, (unsigned long long)info->ContextRecord->R9);
+
+    // Invoker stubs hold the MethodInfo in a register, and a minidump carries no heap to read it from later.
+    const DWORD64 regs[] = {info->ContextRecord->Rbx, info->ContextRecord->Rdi, info->ContextRecord->R8,
+                            info->ContextRecord->Rdx, info->ContextRecord->Rsi};
+    for (DWORD64 reg : regs) {
+        char method[128] = "", klass[128] = "";
+        __try {
+            const char* name = *(const char**)(reg + 0x18);
+            const char* cls  = *(const char**)(*(uintptr_t*)(reg + 0x20) + 0x10);
+            strncpy(method, name, sizeof method - 1);
+            strncpy(klass, cls, sizeof klass - 1);
+        } __except (EXCEPTION_EXECUTE_HANDLER) { continue; }
+        bool printable = method[0] && klass[0];
+        for (const char* c = method; printable && *c; ++c) printable = *c >= 0x20 && *c < 0x7f;
+        if (printable) logf("       method? %s::%s (0x%llX)", klass, method, (unsigned long long)reg);
+    }
 
     // Stack values that land in a module's code approximate the call chain well enough.
     uintptr_t* sp = (uintptr_t*)info->ContextRecord->Rsp;
@@ -467,6 +497,73 @@ bool host_is_game() {
     return leaf && _stricmp(leaf + 1, "EscapeFromTarkov.exe") == 0;
 }
 
+// Every instance that started while another held the log left a tushonka.<pid>.log behind, and with
+// Fika or a headless client that is one per launch. A delete fails on the ones still being written,
+// so what survives is the set of instances actually running.
+void prune_stale_logs() {
+    WIN32_FIND_DATAA found = {};
+    HANDLE           h = FindFirstFileA(path_in_dir("tushonka.*.log").c_str(), &found);
+    if (h == INVALID_HANDLE_VALUE) return;
+    do {
+        if (_stricmp(found.cFileName, "tushonka.log") != 0) {
+            DeleteFileA(path_in_dir(found.cFileName).c_str());
+        }
+    } while (FindNextFileA(h, &found));
+    FindClose(h);
+}
+
+// The one client build this loader is for, 1.2.0.0.47888. A PE timestamp and image size name a build
+// exactly and both move with every BSG patch. install.bat prints the pair it installed against. The
+// version lives here rather than in a string so a refusal cannot name the build it wants.
+constexpr uint32_t kClientTimeDateStamp = 0x6AC397B7;
+constexpr uint32_t kClientSizeOfImage   = 0x06726000;
+
+// GameAssembly is not mapped yet at attach, so the two fields are read off the file.
+bool game_assembly_build(uint32_t& stamp, uint32_t& image) {
+    FILE* f = fopen(path_in_dir("GameAssembly.dll").c_str(), "rb");
+    if (!f) return false;
+    uint8_t      head[0x400] = {};
+    const size_t got = fread(head, 1, sizeof head, f);
+    fclose(f);
+    if (got < sizeof head || *(uint16_t*)head != IMAGE_DOS_SIGNATURE) return false;
+    const uint32_t nt = pe::rd32(head, 0x3c);
+    if (nt + 0x54 > sizeof head || pe::rd32(head, nt) != IMAGE_NT_SIGNATURE) return false;
+    stamp = pe::rd32(head, nt + 8);
+    image = pe::rd32(head, nt + 0x50);
+    return true;
+}
+
+// BepInEx and the doorstop alone are any modded install, the plugin folder is ours.
+bool spt_is_installed() {
+    const DWORD attrs = GetFileAttributesA(path_in_dir("BepInEx\\plugins\\sptushonka").c_str());
+    return attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY) != 0;
+}
+
+// Refusing before anything is hooked keeps the BattlEye gate and the metadata rewrite out of every
+// install this loader was not built for. The game then fails its own checks as it normally would.
+bool install_is_ours(std::string& why) {
+    if (!spt_is_installed()) {
+        why = "SPT is not installed here, no BepInEx\\plugins\\sptushonka beside the game";
+        return false;
+    }
+
+    uint32_t stamp = 0, image = 0;
+    if (!game_assembly_build(stamp, image)) {
+        why = "GameAssembly.dll is missing or could not be read";
+        return false;
+    }
+
+    if (stamp != kClientTimeDateStamp || image != kClientSizeOfImage) {
+        // The build this loader wants is deliberately left out, a refusal is not a pointer to it.
+        char text[128] = {};
+        snprintf(text, sizeof text, "this client is %08X/%08X and is not the one SPT ships for", stamp, image);
+        why = text;
+        return false;
+    }
+
+    return true;
+}
+
 }  // namespace
 
 BOOL APIENTRY DllMain(HMODULE mod, DWORD reason, LPVOID) {
@@ -481,8 +578,22 @@ BOOL APIENTRY DllMain(HMODULE mod, DWORD reason, LPVOID) {
     if (slash) *slash = 0;
 
     InitializeCriticalSection(&g_log_cs);
-    DeleteFileA(path_in_dir("tushonka.log").c_str());
-    g_log = fopen(path_in_dir("tushonka.log").c_str(), "a");
+    prune_stale_logs();
+    // A running instance holds tushonka.log, so another one logs beside it under its process id.
+    std::string log = path_in_dir("tushonka.log");
+    if (!DeleteFileA(log.c_str()) && GetLastError() == ERROR_SHARING_VIOLATION) {
+        log = path_in_dir(("tushonka." + std::to_string(GetCurrentProcessId()) + ".log").c_str());
+    }
+    g_log = fopen(log.c_str(), "a");
+
+    std::string why;
+    if (!install_is_ours(why)) {
+        // Terminate rather than return, so a loader on a client it was not built for stops the game
+        // instead of leaving it half patched. The log line is the only explanation there is.
+        logf("%s, the game is being stopped", why.c_str());
+        TerminateProcess(GetCurrentProcess(), 1);
+        return TRUE;
+    }
 
     HMODULE up = GetModuleHandleW(L"UnityPlayer.dll");
     if (up) {
