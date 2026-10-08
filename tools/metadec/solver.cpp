@@ -617,8 +617,6 @@ bool Solver::solve_all() {
             place(S_attributeData, r.a, attr_data_size);
         } else if (!placed_[S_stringLiteralData] && fits(size, literal_data_size)) {
             place(S_stringLiteralData, r.a, literal_data_size);
-        } else if (!placed_[S_exportedTypeDefinitions] && size % 4 == 0 && size < (1 << 20) && typedef_set(size / 4)(r.a)) {
-            place(S_exportedTypeDefinitions, r.a, size);
         } else if (!placed_[S_fieldAndParameterDefaultValueData] && size > default_data_max && size < default_data_max + 4096) {
             place(S_fieldAndParameterDefaultValueData, r.a, size);
         } else if (!placed_[S_fieldRefs] && size % 8 == 0 && size < 65536) {
@@ -631,6 +629,16 @@ bool Solver::solve_all() {
         }
     }
 
+    // The largest region of distinct typedef indices, since a single zero pad between two sections is one too
+    {
+        Range best{-1, -1};
+        for (const Range& r : regions()) {
+            const int64_t size = r.b - r.a;
+            if (size % 4 == 0 && size < (1 << 20) && size > best.b - best.a && typedef_set(size / 4)(r.a)) best = r;
+        }
+        if (!placed_[S_exportedTypeDefinitions] && best.a >= 0) place(S_exportedTypeDefinitions, best.a, best.b - best.a);
+    }
+
     // fixed size sections still unplaced share the leftover regions, alone or in pairs
     struct Pending { int sec; int64_t size; Valid valid; };
     std::vector<Pending> pending;
@@ -638,11 +646,18 @@ bool Solver::solve_all() {
     if (!placed_[S_genericParameterConstraints]) pending.push_back({S_genericParameterConstraints, constraints_n * 4, type_array(constraints_n)});
     if (!placed_[S_unresolvedIndirectCallParameterTypes] && unresolved_types_n) pending.push_back({S_unresolvedIndirectCallParameterTypes, unresolved_types_n * 4, type_array(unresolved_types_n)});
     const auto pad4 = [](int64_t v) { return (v + 3) & ~3ll; };
+    // The file can end in zero padding after the last section
+    const auto fills = [&](const Range& r, int64_t used) {
+        if (fits(r.b - r.a, used)) return true;
+        if (used > r.b - r.a) return false;
+        for (int64_t o = r.a + used; o < r.b; ++o) if (body_[(size_t)o] != 0) return false;
+        return true;
+    };
     for (const Range& r : regions()) {
         const int64_t size = r.b - r.a;
         bool done = false;
         for (size_t i = 0; i < pending.size() && !done; ++i) {
-            if (fits(size, pending[i].size) && (!pending[i].valid || pending[i].valid(r.a))) {
+            if (fills(r, pending[i].size) && (!pending[i].valid || pending[i].valid(r.a))) {
                 place(pending[i].sec, r.a, pending[i].size);
                 pending.erase(pending.begin() + i);
                 done = true;
@@ -653,7 +668,7 @@ bool Solver::solve_all() {
                 if (x == y) continue;
                 const Pending& px = pending[x];
                 const Pending& py = pending[y];
-                if (!fits(size, px.size + pad4(py.size)) && !fits(size, pad4(px.size) + py.size)) continue;
+                if (!fills(r, px.size + pad4(py.size)) && !fills(r, pad4(px.size) + py.size)) continue;
                 const int64_t ox = r.a, oy = r.a + pad4(px.size);
                 if ((px.valid && !px.valid(ox)) || (py.valid && !py.valid(oy))) continue;
                 place(px.sec, ox, px.size);
