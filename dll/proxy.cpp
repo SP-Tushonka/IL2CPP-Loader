@@ -512,11 +512,11 @@ void prune_stale_logs() {
     FindClose(h);
 }
 
-// The one client build this loader is for, 1.2.0.0.47888. A PE timestamp and image size name a build
+// The one client build this loader is for, 1.2.0.0.47965. A PE timestamp and image size name a build
 // exactly and both move with every BSG patch. install.bat prints the pair it installed against. The
 // version lives here rather than in a string so a refusal cannot name the build it wants.
-constexpr uint32_t kClientTimeDateStamp = 0x6AC397B7;
-constexpr uint32_t kClientSizeOfImage   = 0x06726000;
+constexpr uint32_t kClientTimeDateStamp = 0x6AC68DE3;
+constexpr uint32_t kClientSizeOfImage   = 0x0673A000;
 
 // GameAssembly is not mapped yet at attach, so the two fields are read off the file.
 bool game_assembly_build(uint32_t& stamp, uint32_t& image) {

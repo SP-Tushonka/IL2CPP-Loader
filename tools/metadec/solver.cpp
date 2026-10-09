@@ -397,11 +397,12 @@ bool Solver::solve_all() {
         asm_n = std::max(asm_n, (int64_t)i32(rec + 4) + 1);
     }
 
+    // Every record carries an assembly token, which the windows sliding over zeroed fields never do
     const Valid assemblies_valid = [=](int64_t off) {
         for (int64_t r = 0; r < asm_n; ++r) {
             const int64_t rec = off + r * 64;
             const int32_t img = i32(rec), refc = i32(rec + 12);
-            if (img < 0 || img >= images_n || refc < 0 || refc >= 512) return false;
+            if (img < 0 || img >= images_n || refc < 0 || refc >= 512 || (u32(rec + 4) >> 24) != 0x20) return false;
         }
         return true;
     };
