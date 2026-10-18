@@ -506,9 +506,6 @@ bool Solver::solve_all() {
     };
     if (!settle(S_vtableMethods, vtable_n * 4, vtable_valid, vtable_pre, 4)) return false;
 
-    // Settled after the type index tables, whose small trailing values it would otherwise swallow
-    settle(S_referencedAssemblies, refasm_n * 4, small_array(refasm_n, (uint32_t)asm_n), small_pre((uint32_t)asm_n), 4);
-
     // string literals: (length, dataIndex) records where each dataIndex is the running total
     Chain c = longest_chain(
         [=](int64_t o, int64_t limit, int64_t& n, int64_t& total) {
@@ -543,6 +540,9 @@ bool Solver::solve_all() {
         unresolved_types_n = c.extra;
         settle(S_unresolvedIndirectCallParameterTypes, unresolved_types_n * 4, type_array(unresolved_types_n), type_pre(), 4);
     }
+
+    // Settled after the type index tables and the indirect call ranges, whose small trailing values it would otherwise swallow
+    settle(S_referencedAssemblies, refasm_n * 4, small_array(refasm_n, (uint32_t)asm_n), small_pre((uint32_t)asm_n), 4);
 
     // default value tables: (index, typeIndex, dataIndex) with both indices increasing
     const auto triples = [=](int64_t idx_limit, bool monotonic_data, int64_t size_min, int64_t size_max) {
