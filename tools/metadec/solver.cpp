@@ -288,8 +288,9 @@ bool Solver::solve_all() {
         if (cands.empty())
             for (const Range& r : regions()) {
                 if (r.b - r.a < td_size) continue;
+                // A hole of exactly td_size has both its edges on the same offset
                 for (int64_t o : {r.a, r.b - td_size})
-                    if (o % 4 == 0 && td_valid(o)) cands.push_back(o);
+                    if (o % 4 == 0 && td_valid(o) && std::find(cands.begin(), cands.end(), o) == cands.end()) cands.push_back(o);
             }
         if (cands.size() != 1) { say("  typeDefinitions unresolved, %zu candidates", cands.size()); return false; }
         place(S_typeDefinitions, cands[0], td_size);
