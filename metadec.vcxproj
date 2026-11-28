@@ -51,12 +51,14 @@
   <ItemDefinitionGroup Condition="'$(Configuration)' == 'Debug'">
     <ClCompile>
       <Optimization>Disabled</Optimization>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)' == 'Release'">
     <ClCompile>
       <Optimization>MaxSpeed</Optimization>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -68,17 +70,13 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="tools\metadec\main.cpp" />
-    <ClCompile Include="tools\metadec\solver.cpp" />
-    <ClCompile Include="src\metacrypto.cpp" />
-    <ClCompile Include="src\gareg.cpp" />
-    <ClCompile Include="src\v31.cpp" />
+    <ClCompile Include="src\packed.cpp" />
+    <ClCompile Include="src\packed_decode.cpp" />
+    <ClCompile Include="src\v107.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="tools\metadec\solver.h" />
-    <ClInclude Include="src\metacrypto.h" />
-    <ClInclude Include="src\gareg.h" />
-    <ClInclude Include="src\v31.h" />
-    <ClInclude Include="src\pe.h" />
+    <ClInclude Include="src\packed.h" />
+    <ClInclude Include="src\v107.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

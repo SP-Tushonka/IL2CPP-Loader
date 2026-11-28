@@ -4,5 +4,6 @@
   </Configurations>
   <Project Path="metadec.vcxproj" Id="b7e0a4c1-2f3d-4a55-9c71-3d2e5a6b8010" />
   <Project Path="proxy.vcxproj" Id="b7e0a4c1-2f3d-4a55-9c71-3d2e5a6b8011" />
-  <Project Path="tools/gatereport/gatereport.csproj" />
+  <Project Path="tools/idanames/idanames.csproj" />
+  <Project Path="tools/inlinecheck/inlinecheck.csproj" />
 </Solution>

@@ -56,12 +56,14 @@
   <ItemDefinitionGroup Condition="'$(Configuration)' == 'Debug'">
     <ClCompile>
       <Optimization>Disabled</Optimization>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)' == 'Release'">
     <ClCompile>
       <Optimization>MaxSpeed</Optimization>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -73,12 +75,30 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="dll\proxy.cpp" />
+    <ClCompile Include="dll\runtime.cpp" />
+    <ClCompile Include="dll\forwards.cpp" />
+    <ClCompile Include="dll\imports.cpp" />
+    <ClCompile Include="dll\services.cpp" />
+    <ClCompile Include="dll\metadata.cpp" />
+    <ClCompile Include="dll\bridge.cpp" />
+    <ClCompile Include="dll\resolver.cpp" />
+    <ClCompile Include="dll\icalls.cpp" />
+    <ClCompile Include="dll\diagnostics.cpp" />
+    <ClCompile Include="src\packed.cpp" />
+    <ClCompile Include="src\exports.cpp" />
+    <ClCompile Include="src\guards.cpp" />
     <MASM Include="dll\forward.asm" />
     <ResourceCompile Include="dll\version.rc" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="src\packed.h" />
+    <ClInclude Include="src\exports.h" />
+    <ClInclude Include="src\export_lookup.h" />
+    <ClInclude Include="src\guards.h" />
     <ClInclude Include="src\pe.h" />
     <ClInclude Include="dll\version.h" />
+    <ClInclude Include="dll\runtime.h" />
+    <ClInclude Include="dll\build_profile.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

@@ -1,206 +1,335 @@
 # SPTushonka Loader
 
-Boots EFT 1.1 with a decrypted il2cpp metadata image so BepInEx 6 and Il2CppInterop can run.
-Verified against `1.1.0.1.46911` and `1.1.5.0.47242`, Unity 2022.3.43, il2cpp metadata v31.
+Native `version.dll` bootstrap for the private SPT 5 client. The current profile supports
+**EFT 1.3.5.1.48982 / Unity 6000.5.7**. GameAssembly is decrypted offline, and one canonical
+v107 metadata image replaces the packed file for both the client and Cpp2IL.
 
-Two pieces:
+The previous 1.1/v31 implementation and research are preserved in
+[docs/metadata-history.md](docs/metadata-history.md). They are not an alternative path in this DLL.
 
-- **`metadec`**. Offline tool. Unpacks `global-metadata.dat` into a standard v31 image and the
-  launcher delta that produces it. Run once per game build. Needs the build's `GameAssembly.dll`,
-  found beside the game or given with `-g`.
-- **`version.dll`**. Proxy loaded by `UnityPlayer.dll`. Fakes the BattlEye service, patches
-  GameAssembly's metadata loader as it is mapped, and rewrites the v31 header in the buffer
-  GameAssembly reads. The patched `global-metadata.dat` is the only changed game file.
-  Everything BepInEx needs after that lives in the `modules` repo.
+## Build
 
-## Build and install
+Run `build.bat` on Windows with Visual Studio C++ x64 tools and .NET 10 installed. The script
+discovers Visual Studio through `vswhere`, or reuses an x64 developer prompt. It produces:
 
-`build.bat` needs MSVC x64 (cl, ml64) and drops `metadec.exe` and `version.dll` into `build\`.
-The solution builds the same two targets.
+- `build/version.dll`
+- `build/metadec.exe`, `gadec.exe`, `gafinish.exe`, and `sitescan.exe`
+- `build/idanames/idanames.exe` and `build/inlinecheck/inlinecheck.exe`
 
-```
-build\metadec.exe <copy of>\global-metadata.dat [-g GameAssembly.dll]
-```
+`SPTushonka.Loader.slnx` builds the DLL, metadec and the two .NET tools in Debug or Release.
+The standalone native utilities also have individual build scripts under `tools/`.
+Both native build routes use the static MSVC runtime (`/MT`, or `/MTd` for Debug).
+The DLL retains the thread notifications required by that runtime and its thread-local fault guard.
+`idanames` defaults to the sibling `DEV/BepInEx/core` directory for its Cpp2IL dependencies;
+override `CoreDir` when building that project against another client.
 
-`--report` only analyses and prints the solved section layout, `--body <file>` also writes the
-decoded body with the sections still in packed order, for looking at strings and tables.
+`hdiffz.exe` is optional. Put it beside metadec, or pass `--hdiffz`, when requesting a delta
+with `-d`. Normal unpacking does not need it. The Python export tools require `capstone`.
 
-Pointed at a packed file, `metadec` writes two files beside it and leaves the input alone, the
-way the 4.x assembly tool treats a Managed folder:
+## Prepare a client
 
-| file | for |
-|---|---|
-| `global-metadata.v31.dat` | the file that replaces the packed one, read by GameAssembly, Cpp2IL and Il2CppInterop |
-| `global-metadata.dat.delta` | the launcher, packed file to v31 image |
+Always use matching GameAssembly, UnityPlayer and metadata from the supported build.
 
-`-o` and `-d` override the paths, `--hdiffz` the delta tool, which is expected beside
-`metadec.exe`. The delta uses the same hdiffz flags the assembly tool's `CreateDelta` used and
-goes into the launcher's patch folder at `EscapeFromTarkov_Data/il2cpp_data/Metadata/`, where
-`FilePatcher` applies it and keeps the packed original as `.spt-bak`. The packed body is
-ciphertext, so the delta carries the whole image and lands around 6 MB after zstd.
-
-For a development install without the launcher, `build\global-metadata.v31.dat` plus
-`install.bat D:\SPT-5.0.0\DEV` copies the proxy and the image and keeps the packed original as
-`global-metadata.dat.orig`.
-
-The proxy forwards the real version functions by resolving them from the system `version.dll`
-at attach, so no copy of it is needed beside the game.
-
-## What the proxy does at runtime
-
-`tushonka.log` in the game dir, rewritten each run, shows every step:
-
-```
-unityplayer: 7/7 imports hooked
-battleye: BEService was asked for, answering running
-sptushonka: GameAssembly.dll @ 0x...
-metadata: 2/2 imports hooked
-patch: sites versiongate=0x18CE0B cipher2=0x1B6430 fld_lea=0x50CCD0 cipher1=0x18CCCF scratch=0x47D9011
-patch: GameAssembly accepts a canonical v31 image
-metadata: v31 header rewritten in memory for GameAssembly (31971088 bytes read)
+```bat
+build\gadec.exe <stock-game-dir> -o build\GameAssembly.decrypted.dll -d build\GameAssembly.dll.delta
+build\metadec.exe <stock-game-dir>\EscapeFromTarkov_Data\il2cpp_data\Metadata\global-metadata.dat ^
+    -o build\global-metadata.unpacked.dat -d build\global-metadata.dat.delta
+install.bat <development-game-dir>
 ```
 
-- **BattlEye gate.** UnityPlayer aborts before il2cpp starts unless the BattlEye service is
-  running. The four service APIs in UnityPlayer's import table are swapped for hooks that report
-  a running service for that one name and pass everything else through.
-- **GameAssembly load.** UnityPlayer's LoadLibrary imports are hooked, so the module is caught
-  between mapping and `il2cpp_init` with no polling.
-- **Five patches**, each found by signature and only applied when all match exactly once.
+Both game files are patched, and both originals are kept as `.orig`:
 
-| site | RVA on 46911 | patch |
+| file | replaced with | why |
 |---|---|---|
-| version gate | `0x18CE1A` | `jne` to `jmp`, accept a canonical v31 header |
-| cipher stage 1 | `0x18CCCF` | `call` to 5 nops |
-| cipher stage 2 | `0x1B6434` | `xor [rax],cl` to 2 nops |
-| field accessor | `0x50CCD6` | `lea` disp32 redirected to an identity field table |
-| field table | `0x47D9011` | 104 byte identity table written into a zero run in .rdata |
+| `GameAssembly.dll` | `GameAssembly.decrypted.dll` | its code ships enciphered, and the proxy turns UnityPlayer's decipher pass off |
+| `global-metadata.dat` | `global-metadata.unpacked.dat` | the stock v107 image, so the client's loader has nothing to decode and Cpp2IL reads the same file |
 
-- **Metadata header.** GameAssembly reads the whole file with one `ReadFile`. Its `CreateFileW`
-  and `ReadFile` imports are hooked, and in that buffer the v31 header is rewritten into the
-  form the loader wants: sanity and version zeroed, pairs as `(size, offset)`, first 0x200 bytes
-  XORed against the next 0x200. The file on disk stays canonical for Cpp2IL. If the file is not
-  a v31 image, for instance after a launcher restore, nothing is hooked or patched and the stock
-  loader runs.
-- **Fault reporting.** A vectored handler writes the module, offset, registers and a rough caller
-  chain of the first four access violations to the log. Unity writes no dump for these.
+One image serves both. `install.bat` deletes any `global-metadata.unpacked.dat` sidecar it finds in
+the game's Metadata directory, because an earlier layout kept a second copy there.
 
-Only the game process does any of this. `UnityCrashHandler64.exe` loads the same DLL and gets the
-forwards alone.
+`gadec -d` diffs against the game directory's own `GameAssembly.dll`, so run it on a pristine
+client. Against an install that already has the decrypted file the delta comes out empty. The same
+holds for `metadec -d`, so take both deltas before `install.bat`.
 
-## The metadata container
+In `BepInEx/config/BepInEx.cfg`:
 
-All measured against the shipping file. `metadec --report` prints what it recovers.
+```ini
+[IL2CPP]
+GlobalMetadataPath = {GameDataPath}/il2cpp_data/Metadata/global-metadata.dat
+UnityBaseLibrariesSource = 6000.5.7.zip
+UnityLogListening = true
+```
 
-**Stage 1, header.** The first `0x200` bytes are XORed against the `0x200` that follow. That
-reveals a `(size, offset)` pair at `+0` locating a key blob. Each dword of the blob goes through
-a fixed bit permutation (`meta::nibble`). The first output is `rawkey`, the build string follows.
-`rawkey` is both the cipher key and the seed of the permutation applied to the 26 fields of
-`Il2CppTypeDefinition`.
+Keep the matching Unity library ZIP in `BepInEx/unity-libs` for offline startup.
 
-**Stage 2, body.** Everything past `0x200` is XORed with a keystream that starts as
-`(i % 254) + 1` and is Fisher-Yates shuffled with one constant:
+### Engine icalls
 
-    seed = (0x3CF8479F + 0x1657A1 * reduced) mod 0xC4653218
-    j    = seed mod (i + 1)
+The client's `UnityPlayer.dll` registers every engine icall under a random name, re-randomised each
+build, so `il2cpp_resolve_icall("UnityEngine.Application::SetLogCallbackDefined")` finds nothing on
+its own. `dll/icalls.cpp` answers the real name instead. It finds the method in the metadata, reads
+the random name out of the method's compiled wrapper in GameAssembly, and resolves that.
+`il2cpp_add_internal_call` registers a replacement under both names. No table is carried per build.
 
-`reduced` is `rawkey` modulo `0x8BA`, so there are 2234 keystreams. `metadec` scores all of them
-against the known zero tail of the file. On 46911 `reduced=315` wins with 5170/8192 hits.
+- About 2,660 engine icalls resolve this way on both 48914 and 48982. That covers every icall the
+  game's own code calls, `SetLogCallbackDefined` included, so `UnityLogListening` works.
+- A method the game has no compiled body for has no wrapper, so its icall stays unresolved. These
+  are the bodies Il2CppInterop rebuilds from `unity-libs`, such as
+  `AssetBundle.LoadFromMemoryAsync` and `Time.unscaledTimeAsDouble`. Naming them would mean
+  matching native code between BSG's player and a stock one, and every method tried got some wrong.
+- A wrapper keeps the address it resolves on first call. A replacement made after that does not
+  reach the game's own calls.
 
-**Stage 3, section table.** A v31 header carries 31 `(offset, size)` pairs. The packed file keeps
-a leading run of them, 14 on 46911 and 13 on 47242, stored as `(size, offset)` with offsets biased
-by `g_C` (0x88 and 0x90), and the key blob overwrites the rest. The run is an ascending subset of
-the sections, but which subset changes per build, so the pair positions say nothing about which
-section they hold. `tools/metadec/solver.cpp` places all 31: `typeDefinitions` from
-GameAssembly's type count, then every table the typedefs point at by the counts they carry and
-the metadata token high byte their records hold, chained tables (string literals, default values,
-unresolved call ranges) by the chain, the string table by where the type names land, and the
-last few by exact fit into what is left. Every candidate is a validated run start, and a
-section that fits nowhere uniquely stops the run rather than emitting.
+`tushonka.log` names each icall answered this way, and each one left unresolved.
 
-Stage 3 on 46911, as the solver reproduces it:
+### Why the image is replaced
 
-| # | section | offset | size | how |
-|---|---|---:|---:|---|
-| 0 | stringLiteral | 140 | 258440 | header, entries chain as (len, dataIndex) |
-| 1 | stringLiteralData | 25061380 | 1041906 | ends on vtableMethods, literals read clean |
-| 2 | string | 21011092 | 3980016 | printable, begins `Assembly-CSharp\0` |
-| 3 | events | 964560 | 41016 | max(eventStart+count) x 24 |
-| 4 | properties | 258580 | 705980 | max(propertyStart+count) x 20 |
-| 5 | methods | 3301264 | 7511112 | header, 208642 x 0x24 |
-| 6 | parameterDefaultValues | 10812376 | 69336 | header, monotonic |
-| 7 | fieldDefaultValues | 19929704 | 370848 | header, monotonic |
-| 8 | fieldAndParameterDefaultValueData | 1005576 | 2295688 | both default tables end at 2295544 |
-| 9 | fieldMarshaledSizes | 10881712 | 128340 | records read as (field, type, size) |
-| 10 | parameters | 11194620 | 2461896 | max(parameterStart+count) x 12 |
-| 11 | fields | 17979004 | 1768980 | max(fieldStart+count) x 12, exact hole |
-| 12 | genericParameters | 11019184 | 122816 | header, 7676 x 16 |
-| 13 | genericParameterConstraints | 13656516 | 18752 | header, 4688 x 4 |
-| 14 | genericContainers | 19747984 | 83840 | header, 5240 x 16 |
-| 15 | nestedTypes | 20300552 | 47196 | `find_nested` |
-| 16 | interfaces | 11147184 | 47436 | `find_interfaces` |
-| 17 | vtableMethods | 26103288 | 1409304 | `find_vtable` |
-| 18 | interfaceOffsets | 27512592 | 263960 | 32995 x 8, scan confirmed |
-| 19 | typeDefinitions | 15226188 | 2752816 | 31282 x 0x58 from GameAssembly |
-| 20 | images | 24994308 | 5840 | 146 x 0x28 |
-| 21 | assemblies | 19831824 | 9344 | 146 x 0x40, exact hole |
-| 22 | fieldRefs | 11142000 | 5184 | records read as (type, field) |
-| 23 | referencedAssemblies | 24991108 | 3200 | 800 x 4, exact hole |
-| 24 | attributeData | 13675268 | 1550918 | the end sentinel of attributeDataRange |
-| 25 | attributeDataRange | 20347748 | 663344 | 82917 x 8 |
-| 26 | unresolvedIndirectCallParameterTypes | 19841168 | 88536 | header |
-| 27 | unresolvedIndirectCallParameterRanges | 25000148 | 61232 | records chain as (start, count) |
-| 28, 29 | windowsRuntime* | 0 | 0 | empty on this game |
-| 30 | exportedTypeDefinitions | 11010052 | 9132 | typedef indices, hidden inside the span the header lists for fieldMarshaledSizes |
+`MetadataCache::Initialize` reads the file and decodes it in three steps, with a check on the key
+blob's location between the first and the second, and a request to the backend for the bytes the
+packer lifted out of the header. Shipping the image already decoded leaves all of it with nothing
+to do, so the proxy cuts it out: three calls become five nops each, the check is jumped, and the
+request answers success where it stands. The buffer the client read is then the buffer it loads.
 
-What no section claims is the packed header, one or two alignment bytes between sections and a
-short tail, 278 bytes on 46911. `--report` prints those ranges. The emitter still marks every
-image as having no exported types, they are type forwarders nothing at runtime needs.
+That costs nothing per build. The alternative, which the loader used to do, was to carry the
+original 396 byte header and answer the request in process, and that needed the 41 bytes the packer
+took recovered by hand for every new client. The five call sites `sitescan` finds replace it.
 
-**Emitting.** Sections are relocated behind a fresh `0x108` byte header, which is safe because no
-section stores an absolute file offset. `typeDefinitions` records are rewritten from the
-`rawkey` permuted field order into canonical order.
+The client's own layout is not the stock one: its section table sits at byte 12 behind a packer
+preamble, where a stock image has the magic and the version at 0 and the table at 8, and its
+`Il2CppTypeDefinition` fields are permuted. There are 119 places in GameAssembly that read the
+header at a compiled-in offset from the table being at 12, so a stock image on disk only works
+because the proxy moves the table to 12 in the buffer and stubs the field shuffle. `gafinish
+-passthrough` prints `patch section table moved to 12 for the client` where that happens.
 
-## Why not let the game decrypt its own file
+The shipped image keeps the key blob and points byte 0 at it, because the client reads the seed from
+it and the seed is what orders the `Il2CppTypeDefinition` fields. The insertions move the blob to
+just past the header, so the pointer reads 396 rather than the 355 it had. Nothing minds that it is
+past the 0x180 the check allows, since the check is one of the steps that no longer runs.
 
-Metadata init fails on stock files in this environment, inside a guarded branch of
-`MetadataCache::Initialize` whose input is an anti-tamper value that is simply absent here. The
-message it dies with, "Unable to check the client version", is the il2cpp init wrapper failing,
-not a version or network check. Feeding a canonical image and patching the five sites bypasses
-that whole path.
+`gafinish -passthrough` runs the client's real `Initialize` against the installed image with those
+patches, offline. It is the one check that exercises the client's own code, and a pass looks like
+this:
+
+```text
+planted registration pointer into GameAssembly+0x75E11C0
+patch   decode stopped, the image is taken as read
+detour  open, read and fetch redirected
+patch   section table moved to 12 for the client
+init    returned 1
+buffer  global holds <p> (ours was <p>)
+types   33116 typeDefinitions of 72 bytes
+types   [0] nameIndex 40 -> "<Module>"
+```
+
+`init returned 1` with type names that read as real strings is the proof that the field order the
+client ends up with matches the order the image stores them in. A wrong order still returns 1, so
+the names are the part that matters.
+
+**Its buffer is not byte-identical to the installed file, and must not be.** The client normalises
+the header and writes the decoded key blob back over the raw one, so on 48982 318 bytes differ, all
+inside bytes 0..412, which is the 396 byte header plus the 17 it rewrites in the blob. Differences
+past 416 mean something is wrong. Do not pre-apply that normalisation to the shipped image: an early
+attempt did, which wiped the blob pointer, and every typeDefinition then parsed at the wrong offsets
+for a `methodStart` several gigabytes out.
+
+## DLL layout
+
+| File | Responsibility |
+|---|---|
+| `dll/proxy.cpp` | DLL attachment, executable path, bootstrap dispatch |
+| `dll/forwards.cpp`, `dll/forward.asm` | System version.dll forwarding |
+| `dll/runtime.cpp` | Unity/GameAssembly lifecycle and required initialization stages |
+| `dll/imports.cpp` | Bounded import traversal, group preflight, IAT rollback and patch writes |
+| `dll/bridge.cpp` | Doorstop and CoreCLR handoff |
+| `dll/resolver.cpp` | One-time address preparation, executable thunks and export lookup |
+| `dll/icalls.cpp` | Engine icall lookups by real name |
+| `dll/metadata.cpp` | In-process packed-header response |
+| `dll/services.cpp` | Service API compatibility hooks |
+| `dll/diagnostics.cpp` | Session logging, timing and separate fault reporting |
+| `dll/build_profile.h` | Supported client, Unity and Doorstop identities/addresses |
+
+The generated API tables remain in `src/exports.*` and `src/guards.*`. `guardscan` emits
+sorted export names; initialization checks their ordering before binary search is used.
+Resolved addresses are prepared once. Generated code is written while writable, finalized
+as read/execute, and flushed before its pointers are published. Direct thunks keep the near-jump
+shape Il2CppInterop expects.
+
+Initialization has explicit NotStarted/Installing/Ready/Failed states. Required setup failures
+stop the process rather than reporting success and continuing with a partial bridge. Hook groups
+are checked before their first write, and repeated installation preserves the original targets.
+
+`tushonka.log` remains the current session log. Previous logs are archived, with ten matching
+historical log files retained where possible; active logs are not deleted. Access violations go
+to `tushonka.fault.<pid>.log` through a separate file handle, with recursive reporting suppressed.
+`timing:` records measure UnityPlayer setup and GameAssembly bridge setup independently.
+
+## Wine / Proton
+
+Wine/Proton compatibility is a design requirement. Keep the existing native DLL overrides for
+the `version` proxy and Doorstop's `winhttp` proxy (the usual `version=n,b;winhttp=n,b` arrangement).
+The DLL retains system-directory forwarding and the established `VirtualAlloc` near-allocation
+path. It does not require `VirtualAlloc2` or select behavior by an OS-version guess. File paths
+inside the DLL use the Unicode Windows APIs.
+
+The existing early-load ordering and fallback lookup thread are deliberately retained.
+System version.dll resolution still happens during attach; moving it and the other early work
+out of `DllMain` requires tracing the first calls on both Windows and Wine. The worker is never
+waited on from `DllMain`. This refactor does not establish that every Wine/Proton version works:
+native Windows checks have run, but a live Wine/Proton game startup and raid remain to be tested.
+
+## Tooling and porting
+
+- `metadec <metadata> --report` validates and prints the section table without emitting anything.
+  `--body <file>` writes the decoded packed-order body, `-o` the v107 image that is installed and
+  that Cpp2IL reads. `-d` writes the launcher delta, which ends at the `-o` image because that is
+  the file the launcher patches in place. Input/output aliases, unknown options, partial records,
+  out-of-range sections and overlapping sections are rejected.
+- `gadec <game-dir> -o <file> -d <delta>` decrypts GameAssembly and diffs it against the game
+  directory's own copy, so it has to be run on a pristine client.
+- `sitescan <game-dir>` prints the Unity sites and PE identities for `dll/build_profile.h`.
+- `gafinish <game-dir> -o <file>` runs the client's metadata initialization offline; `-offsets`
+  retains its diagnostic mode. `-passthrough` applies the five patches the proxy uses on a decoded
+  image, which is how they are checked against the real code path without starting the game.
+  Output paths are resolved before loading the client, and the ordinary output length includes the
+  actual number of inserted header bytes.
+- `guardscan.py <decrypted-GameAssembly> <map.json> --dry-run` checks the generated mappings
+  without writing source. See `tools/exportmap/README.md` for building a map from Unity references.
+- `idanames <GameAssembly> <unpacked-metadata> -o names.tsv -m methods.tsv` feeds IDA and inlinecheck.
+- `inlinecheck --old <binary> <methods.tsv> --new <binary> <methods.tsv> <source-dir>...`
+  reports lost callers, missing methods and shared bodies. Compare against the last build played
+  through, not only the immediately previous build.
+
+Changing a build profile requires regenerating and checking its associated metadata/API tables.
+Updating the PE identity constants alone does not port the loader.
 
 ## Porting to a new build
 
-1. `metadec <copy of the new global-metadata.dat> --report`, with `-g` if GameAssembly is not
-   beside it. All three stages are automatic. Check that every section is placed and that the
-   unclaimed bytes are only the header, alignment and a short tail.
-2. Run it again without `--report` to emit the image and the delta, then `install.bat`.
-3. The proxy's five signatures and the log line `patch: sites ...` say whether the loader still
-   matches. A missing or ambiguous site applies nothing.
-4. `build\gatereport\gatereport.exe <GameAssembly.dll>` shows what the prepatcher will do to
-   the new export wrappers before the game runs. Run it on the old build too; the summaries
-   should only differ where the compiler changed the wrappers.
-5. The rest of the port is in the `modules` repo: BepInEx regenerates the interop assemblies
-   from the new image on first launch.
+Done for 1.3.5.1.48982 on 2026-11-27, from 1.3.5.0.48914, in this order. Nothing here launches the
+game. The owner does that, then read `DEV\tushonka.log` and `BepInEx\LogOutput.log`.
 
-## gatereport
+**Before anything else, take the deltas.** The launcher reinstalls `DEV` in place, so right after
+an update both game files are pristine, which is the only state `gadec -d` and `metadec -d` can
+diff against. The update also deletes `BepInEx`, `winhttp.dll`, `doorstop_config.ini` and `dotnet`,
+so a port always has to mirror those back.
 
-`tools/gatereport` compiles the prepatcher's decoders (`GateDecoder.cs`, `PeView.cs`,
-`FieldDefaultFinder.cs`, `X64.cs` from the `modules` repo, expected beside this one or given as
-`-p:ModulesDir=`) into a console tool, with Iced from the game's BepInEx (`-p:GameDir=`).
+Keep the previous build. `DEV-<build>` and `ida-<build>` are the reference for every comparison
+below, and `loader\build\<build>\` holds that build's outputs. Move the loose files out of
+`loader\build` into such a folder before starting, or the new run overwrites them.
 
-```
-gatereport GameAssembly.dll                                 # every export, what the restorer will do
-gatereport GameAssembly.dll il2cpp_class_get_methods --dump  # one wrapper, disassembled
-gatereport GameAssembly.dll --at 5A8290                      # any function
-gatereport GameAssembly.dll --fielddefault                   # the Class::GetDefaultFieldValue walk
-```
+1. `gadec <DEV> -o build\GameAssembly.decrypted.dll -d build\GameAssembly.dll.delta`. About 25 s.
+   It has needed no change per build so far.
+2. `sitescan` against a directory holding the **decrypted** GameAssembly plus the client's
+   `UnityPlayer.dll`. Against the shipped client it prints the Unity sites and then
+   `the metadata sites were not recovered`, because the code it scans for is still enciphered.
+   Hardlink the two files into a scratch directory and point it there. It prints 13 of the
+   constants `dll/build_profile.h` needs.
+3. `metadec <packed> --report`. If it prints the build string and then
+   `invalid metadata layout: metadata sections overlap`, the packer lifted a different set of
+   header bytes than `kHeader` in `src/packed.cpp` carries. Solve them, see **The lifted header
+   bytes** below, then rebuild metadec and rerun until the report ends with
+   `every section carries the record v107 states` and `image ends at <data end> of <file size>`.
+4. `metadec <packed> -o build\global-metadata.unpacked.dat -d build\global-metadata.dat.delta`.
+5. `tools\exportmap\exportmap.py <decrypted dir> <stock player> <reference GameAssembly> -o
+   tools\exportmap\map-<build>.json`. All 246 export names are re-randomised every build, so this
+   is never skippable. 48982 shared only 2 names with 48914. Use the stock
+   `win64_player_nondevelopment_il2cpp\UnityPlayer.dll` of the nearest installed Unity on the same
+   line, and a Master build of that line from `Il2CppInteropTests\Projects\<version>\Builds`. A
+   healthy run reads `235 mapped (41 guarded), anchors 85 agree / 0 disagree`. Any disagreeing
+   anchor invalidates the map.
+6. `tools\guardscan\guardscan.py build\GameAssembly.decrypted.dll tools\exportmap\map-<build>.json`,
+   with `--dry-run` first. Expect `38 thunks`, `0 refused`, `0 disagree`, and the same three
+   APIs reported as guarding nothing (`gc_is_heap_ptr`, `is_debugger_attached`, `type_equals`).
+   It writes `src/exports.*` and `src/guards.*`.
+7. `dll/build_profile.h`. Thirteen constants come from sitescan. `kIl2CppInitRva` and
+   `kIl2CppInitUtf16Rva` are in the export map under their real names. `kTypeDefReadRva` and
+   `kWidthsRva` are found as described in **Finding the typedef reader** below. The Doorstop three
+   describe `winhttp.dll`, so a client update leaves them alone.
+8. `build.bat` by its full path from cmd. The `idanames` project references Cpp2IL out of
+   `DEV\BepInEx\core`, so mirror BepInEx before this step or pass `CoreDir`.
+9. Mirror BepInEx from the previous install: `config`, `core`, `patchers`, `plugins`, `unity-libs`,
+   plus `doorstop_config.ini`, `winhttp.dll` and `dotnet`. Leave `interop` and `cache` out, so
+   BepInEx regenerates them from the new client on first launch. Copying `plugins` brings the
+   previous build's module DLLs, so overwrite them from `Modules\Build\BepInEx` once that is built.
+10. `install.bat <DEV>`. It prints the client's PE pair, which must equal the `kClient` constants
+    just set, or the proxy refuses to hook anything.
+11. `idanames build\GameAssembly.decrypted.dll build\global-metadata.unpacked.dat -u <unity>
+    -o ida-<build>\names.tsv -m ida-<build>\methods.tsv`. Roughly a minute. This is also the real
+    test of the metadata: a wrong header or field order gives nonsense names rather than
+    `TarkovApplication` and friends. 48982 gave 211,635 named bodies of 213,984 methods.
+12. `gafinish <DEV> -passthrough -o build\finished-passthrough.bin`. See **Why the image is
+    replaced** for what a pass looks like. gafinish carries nine RVAs of its own in
+    `tools/gafinish/gafinish.cpp`, see **Carrying gafinish's RVAs** below.
+13. `inlinecheck --old <prev GameAssembly> <prev methods.tsv> --new <new ...> <source-dir>...`
+    over Modules, Fika-Plugin, Fika-Dedicated and ABCS. 48982 reported `0 lost, 0 gone, 1 folded`,
+    and that folded hit is a known false positive, the `GetAvailableActions` overload Fika does not
+    reflect for. Compare against the last build actually played through.
+14. Bump `compatibleTarkovVersion` in the server's `configs/core.json`. Nothing else in the server
+    carries the build number.
+15. Copy `build\global-metadata.dat.delta` and `build\GameAssembly.dll.delta` into the Launcher
+    repo under `SPTushonka.Core\SPT_Data\Launcher\Patches\SPT-core\`, on the branch that ships.
+16. Commit the port here. Releases tag this repo with the release tag, and the release workflow
+    checks that the profile names the server's client version.
 
-## Linux
+### The lifted header bytes
 
-Nothing here is Windows specific beyond the PE and IAT work, which Wine implements. Two things
-to expect when running under Wine:
+The packer removes bytes from the 396 byte header and pads the tail with as many zeroes.
+`positions(seed)` says which, and the count is always `396 - block`, so it is known exactly. The
+bytes themselves used to be captured once per build from the backend's `/client/metadata` answer.
+**They do not need capturing. The whole header is recoverable from the file.**
 
-- Wine ships its own `version.dll` as a builtin. The proxy must win the name, which is the same
-  `WINEDLLOVERRIDES="version=n,b"` arrangement BepInEx's doorstop needs for `winhttp`.
-- The proxy resolves the real functions from the system directory, which under Wine is the
-  builtin. That path is untested.
+- The surviving header bytes are in the file already, 336 of 396 on 48982.
+- The section order is `permuted(transform(seed))`, the same construction `v107.cpp` uses for the
+  `Il2CppTypeDefinition` field order, over 32 elements. On both 48914 and 48982 this reproduces
+  every offset in the table, the three empty sections included.
+- Sections tile the file from byte 416, each one starting at the previous end rounded up to 4.
+  The chain ends exactly at the packed file's length, and the decoded image is that plus the
+  inserted count, so the tail holds that many dead zero bytes.
+- An empty section records the offset of whichever section follows it.
+- `v107::verify`'s record sizes tie each shaped section's size to its count. Only six sections hold
+  bytes or strings rather than records.
+- That leaves `attributeData` and `stringLiteralData`. `attributeDataRanges`' last entry is a
+  sentinel whose `startOffset` is the real `attributeData` length, which is its **count**, and its
+  **size** is that rounded up to 4. `stringLiterals` is a monotonic offset array with a trailing
+  sentinel, so its last entry is `stringLiteralData`'s size and its distinct count is that
+  section's count.
+
+Write the solved 396 bytes into `kHeader` in `src/packed.cpp` and rebuild. Only the bytes at the
+sampled positions are ever read, so the rest of that array is documentation. Keep bytes 0..7 zero,
+and byte 8 at 1.
+
+Worth doing properly: `metadec` should solve this itself and drop `kHeader`, which would make the
+metadata step need no source change at all per build. The checks above are strong enough to assert
+on, and the report would then either solve or say which constraint failed.
+
+### Finding the typedef reader
+
+`kFieldShuffleRva` comes from sitescan. Disassemble it and take the data address it writes, which is
+a 25 byte table written as one `movups`, one `movsd` and one byte store. Scan `.text` for
+rip-relative references to that table: one is the shuffle, the other is a function that reads it
+byte by byte. `kTypeDefReadRva` is the next function after that one, and every call site loads
+`kWidthsRva` into `r8` immediately before calling it. Use the `.pdata` exception table for exact
+function bounds, because linear disassembly of a 7 MB `.text` desynchronises. This reproduced both
+48914 values before being used on 48982.
+
+### Carrying gafinish's RVAs
+
+`gafinish` hardcodes the init, open, read, fetch, alloc, free and two insertion workers. A point
+revision shifts that whole region of `.text` by one constant, so each RVA carries over by adding
+the shift and checking that `.pdata` has a function start at the result with the **same byte size**.
+From 48914 to 48982 the shift was `0xCB0` and all eight matched exactly, four of them
+byte-identical. Derive the shift from a constant sitescan found, such as `kFieldShuffleRva`. If any
+size differs, that function changed and the pattern comments above each constant are the way back.
+`kBufferGlobal` is `loader::kMetadataBufferRva` and needs no separate recovery.
+
+## Formatting and validation
+
+`.clang-format` uses tabs for C++ indentation, four-column tab stops and a 110-column target.
+`.editorconfig` keeps editor behavior consistent. Generated tables remain generator-owned.
+
+The refactor was checked with both Visual Studio configurations and the command-line build;
+synthetic IAT/state/export tests; all 38 generated thunks; all 17 version exports and forwarded
+version data; all 2,230 metadata sampling seeds; malformed metadata/CLI inputs; and the DEV
+client's offline tools. The temporary source test harnesses were removed after verification;
+build fixtures are disposable and are not part of the shipped tooling.
+The metadata emitter and GameAssembly decrypter reproduce the pre-refactor/installed outputs
+byte-for-byte. `gafinish` agrees with the decoder's section table and body; its runtime-mutated
+preamble and padding are intentionally compared separately.

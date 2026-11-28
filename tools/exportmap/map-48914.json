@@ -1,0 +1,1194 @@
+{
+ "mapped": {
+  "lxGANvscn7Pz7eTWsGRu9YNC0BN59jHPTgvFt2aImHXS3RaU7x6ID2zzTeJlSwde": {
+   "name": "il2cpp_unity_set_android_network_up_state_func",
+   "rva": "0x2320",
+   "guard": null
+  },
+  "xDrW0pWc9dQHydX5lLKFwDOLMLkL0KZtb7ACMjyM06GJ20sO4FKaQIh8YQkpfkmz": {
+   "name": "il2cpp_set_default_thread_affinity",
+   "rva": "0x2320",
+   "guard": null
+  },
+  "BNAp3EUlZBVBVjiftwGrMZ5SZg1Dhw9sk9s2tqwCKfB1545p2M9GNIxQRRAWMrdD": {
+   "name": "il2cpp_class_get_userdata_offset",
+   "rva": "0x66b430",
+   "guard": null
+  },
+  "xxOGjDND2N20ARTnaFunCV8NY0LDM2gpzlXpDYP2Ca9YFTGp6vqrtQwRyaRt2k0a": {
+   "name": "il2cpp_class_set_userdata",
+   "rva": "0x66b420",
+   "guard": null
+  },
+  "u3d4LhtnVgXQ48bXPcGVjA7wvvuQt6OAcyYHklj32t9qMivZwgE2CyJ76QJqWN4Y": {
+   "name": "il2cpp_custom_attrs_free",
+   "rva": "0x2320",
+   "guard": null
+  },
+  "p8055RGgAKo1fmpxB2Pn1ckDbWWH7RluXkLidngIzlhmBngUamHVwAYpXx3j48jT": {
+   "name": "il2cpp_custom_attrs_construct",
+   "rva": "0x66b410",
+   "guard": null
+  },
+  "hdM1II8X0459b4BuNgzKt6gwrJ45jjL7ig8UYGQZwB13g4icq5rIWPfm7qJ8NcOQ": {
+   "name": "il2cpp_custom_attrs_has_attr",
+   "rva": "0x66b370",
+   "guard": null
+  },
+  "Ja7c6a9m6X7acsALn5keyGdpWbvW5IO4xlT2NAfqjzEiXBxpxupRXb3j7Sq5Pmqy": {
+   "name": "il2cpp_custom_attrs_get_attr",
+   "rva": "0x66b360",
+   "guard": null
+  },
+  "WqgjjJAusN98qy4Je8e0FGSsnQ6Bna79boB3K2br2EDz2LCbrjLB6VCAHX6CM8gs": {
+   "name": "il2cpp_custom_attrs_from_field",
+   "rva": "0x66b2f0",
+   "guard": null
+  },
+  "jmq9VI6Vqpcr7I6er8a9LBWeqgj5jtsVkXzxN6PxaNlyjQck0sYWd2KTAlSPzbM7": {
+   "name": "il2cpp_custom_attrs_from_method",
+   "rva": "0x66b280",
+   "guard": null
+  },
+  "W2uvtlbZmfMHn1BQrQt2u6jG8nz77a3zqof2TGze0d9KJ46B67yCNm79TXwgVe2l": {
+   "name": "il2cpp_custom_attrs_from_class",
+   "rva": "0x66b220",
+   "guard": null
+  },
+  "UlKyYIEYEeScVQ3wA2h72T3mUiAIUmiZSzwSvKQcvvGbVd1Tp12lPlBjsxNPi6es": {
+   "name": "il2cpp_unity_install_unitytls_interface",
+   "rva": "0x66b210",
+   "guard": null
+  },
+  "gv7HRCH7wOlqoJymYarv3F6YszxTYcU9Q0VZR9FnN1Tq458FL0kbgDgMzjoseXju": {
+   "name": "il2cpp_debug_get_method_info",
+   "rva": "0x66b1d0",
+   "guard": null
+  },
+  "qGJ3tovvSTm0du5qYxAIWfCJ0vn7FSL03FMCT0bWxF02kOGmPkZg4fmne9c8byZ9": {
+   "name": "il2cpp_debug_foreach_method",
+   "rva": "0x66b1c0",
+   "guard": null
+  },
+  "hXF9mmV5M7LFpo93rfZwyIq4IISBrNOe6w5UH6wgkHF59sUuaT0JLxFKHKANEuO9": {
+   "name": "il2cpp_register_debugger_agent_transport",
+   "rva": "0x2320",
+   "guard": null
+  },
+  "A1IIwtKdVY8avVEnZyqglFsI5nOit1QkFwIrB4VtFQpdIc6Jt6Dh3KX9JaMiOBT3": {
+   "name": "il2cpp_is_debugger_attached",
+   "rva": "0x66b1a0",
+   "guard": "key"
+  },
+  "ZjAxLde43bbNH2sGG6bsmRYMnsG3n4Gke8F96DlmumvdiaCiMgTb2GcruXjtGkR8": {
+   "name": "il2cpp_debugger_set_agent_options",
+   "rva": "0x2320",
+   "guard": null
+  },
+  "NxwGMQkHI5dnn2K3UeGfHVwB3wTqRt64X0rGY0kEd4oEiw0WpzgpfkN9a5Np73Zp": {
+   "name": "il2cpp_register_log_callback",
+   "rva": "0x66b190",
+   "guard": null
+  },
+  "pJuw9ltJjsk9adfqHTlIqo4Eeh1Rt8IXMDAygakqFdbb3lxXloBWAlJdPZs1tLqk": {
+   "name": "il2cpp_set_find_plugin_callback",
+   "rva": "0x66b180",
+   "guard": null
+  },
+  "KMum3zphURZ2MF4ryhxJwuVdR43Nx4zpIpFS8Y8ezxuS8AwkBYNkuekx0qF9GLU0": {
+   "name": "il2cpp_free_captured_memory_snapshot",
+   "rva": "0x66b170",
+   "guard": null
+  },
+  "uxLQCrJ1zhYlnX8pLQyWezSpKA91n2zm0a3I9D6R6lWnusb1EOFeAXt9PwgcsRNH": {
+   "name": "il2cpp_capture_memory_snapshot",
+   "rva": "0x66b160",
+   "guard": null
+  },
+  "SUyT11m1FaBaUi539ysZLLf50VfxshLdyePOuh8kbAys6Ljy8GdmujEpOD3gVZJx": {
+   "name": "il2cpp_image_get_class",
+   "rva": "0x66b150",
+   "guard": null
+  },
+  "Qmoc3Z7d9viRlHEEJPmhy4PuM0pue3EytBPNrRkmQyjGyS10cos3sxL4H4zcKM9f": {
+   "name": "il2cpp_image_get_class_count",
+   "rva": "0x8be0",
+   "guard": null
+  },
+  "Hz2TkrUqZ2UffWDZ0UycGLbvatSpV0dH1d3N1WVd3YAE0GTdcNBj2HAcyHS1IFF9": {
+   "name": "il2cpp_image_get_entry_point",
+   "rva": "0x66b130",
+   "guard": null
+  },
+  "VkbdPK9pIGYYvt0EF70IGfuGKwQTQL1y5MiJUoi7YA9HdUG6uNfqwKLZ0FDs4qJ6": {
+   "name": "il2cpp_image_get_filename",
+   "rva": "0x48d0",
+   "guard": null
+  },
+  "YLWzz9MEuHJzm4H4eVLA2gwKqYVzwmNyyip64YmfMeUcUVsXIXQId1I2pliLnnih": {
+   "name": "il2cpp_image_get_name",
+   "rva": "0x48d0",
+   "guard": null
+  },
+  "n0ktdSw91jIQ2RCiJrFNgVifLtxQQAl74CsDFe77eRJnHQoMepIeKtlERfSUuPsA": {
+   "name": "il2cpp_image_get_assembly",
+   "rva": "0xc6a0",
+   "guard": null
+  },
+  "MKtlfPsbfCvwrDALcASMHNqVY7tleWmFl8ASodIId0VItQybPBQBxgwguHxhwg6s": {
+   "name": "il2cpp_type_is_pointer_type",
+   "rva": "0x66b120",
+   "guard": null
+  },
+  "RjZk86bRto2UcSEKiKG7rjOTiqe68zDrB0NYrgFeL52ksHoOov20bPcPFgcS1fT4": {
+   "name": "il2cpp_type_is_static",
+   "rva": "0x66b110",
+   "guard": null
+  },
+  "zHjNAGfookmTLFxQLTjRYnkBRzeHL4vc4AGBO4A5ZdlC7grEaNMlylrqwS6aBHMu": {
+   "name": "il2cpp_type_get_reflection_name",
+   "rva": "0x66b090",
+   "guard": null
+  },
+  "aGTXxFjFmhvUkSKajxBXHhGvDjJLMgNXLHse55iqLXGa8XH0B4sANj029xto5I3g": {
+   "name": "il2cpp_type_get_assembly_qualified_name",
+   "rva": "0x66b010",
+   "guard": null
+  },
+  "PJnLtSrFn0ky0pNWeUJntfalP24nI00OOc1iNIHB2I5sKOSGVUtSitISIc5BYe7x": {
+   "name": "il2cpp_type_equals",
+   "rva": "0x66aff0",
+   "guard": "key"
+  },
+  "rRVlKeB4pdTluVz4LBjHKV4wOnLTxxpj7TBQMfntwl4PS1j1kkejiVdJWzHxCRG2": {
+   "name": "il2cpp_type_get_attrs",
+   "rva": "0x66afe0",
+   "guard": null
+  },
+  "jlwxI0ZPtquI2stVxs2lBRHWs3pHvQ5NXQRotCdZBqwWxyrYxYgkSBcDNJePKstN": {
+   "name": "il2cpp_type_is_byref",
+   "rva": "0x66afd0",
+   "guard": null
+  },
+  "krAbQxkf0IV1NLneKDOJ8ckTBn4ICwxKFqcwo5jyozk2zQ0LQr5QcS7jgRJDDLMD": {
+   "name": "il2cpp_type_get_name",
+   "rva": "0x66af20",
+   "guard": null
+  },
+  "qeUedDjrAo2vaxFM3TgdPZ01SHtB8EcL59QiCY3HsXmpNO60WzFaAlIDn3vGkRs6": {
+   "name": "il2cpp_type_get_class_or_element_class",
+   "rva": "0x66aef0",
+   "guard": null
+  },
+  "jLa0lAOU7WyhXIa3rtbaFnxRZWQhEUCuxTEHUa3Whknamm26bBeMDGa7nsbyUGpn": {
+   "name": "il2cpp_type_get_type",
+   "rva": "0x66aee0",
+   "guard": null
+  },
+  "LTl7FtUs6KVtbOLYJekobcojNjxoWAykskDljZgy03pQiU1enW4lWKuQFcuw5FGG": {
+   "name": "il2cpp_type_get_object",
+   "rva": "0x66aed0",
+   "guard": null
+  },
+  "wJvT06ZOK6ooOHBYO1o3AH0GjwQ2ZnoEdRbhdw4OhhGl5vXMSKmlq3d2TYKEp7Zw": {
+   "name": "il2cpp_override_stack_backtrace",
+   "rva": "0x66aec0",
+   "guard": null
+  },
+  "pirMMPuNReJbEPW12Ooof09inVMZ0mO9QUYZcoer90lCRzgVK7WgijKCjjy1cEWE": {
+   "name": "il2cpp_thread_get_stack_depth",
+   "rva": "0x66aeb0",
+   "guard": null
+  },
+  "znhaxgH5obPPq7TGtIE5f4WUlSvkHISGyNvdmP1zwdzh8t0Q6tD2HqAKBwZOVwxP": {
+   "name": "il2cpp_current_thread_get_stack_depth",
+   "rva": "0x66ae90",
+   "guard": null
+  },
+  "ABSPWodbKcjGlmgysJlopzXbZ9XbZeI5ykY91xvkIKjZrtQoG49OiO9gOQZWBblF": {
+   "name": "il2cpp_thread_get_frame_at",
+   "rva": "0x66ae80",
+   "guard": null
+  },
+  "x7lrO45SgQhkuMDRk7YzXKHI8vQLZ1kQCP0oOixWpqzvBJchzLLU2BZ1ANtsnu2o": {
+   "name": "il2cpp_current_thread_get_frame_at",
+   "rva": "0x66ae70",
+   "guard": null
+  },
+  "aPH1vRnByHGs9xvz1TJFDN5PHK8FKVfIhSTADjN2xssslZAbQl8FbJUxU2tVSR0M": {
+   "name": "il2cpp_thread_get_top_frame",
+   "rva": "0x66ae60",
+   "guard": null
+  },
+  "sGDbT7VlBvC5IveUNb2QF5iBA2SkgnuWxQ9xHmMukm6Ugbb8KKUQ0SizybL0oLen": {
+   "name": "il2cpp_current_thread_get_top_frame",
+   "rva": "0x66ae50",
+   "guard": null
+  },
+  "xbOgpf3cGOUEzl9KMcx7S2R9V1xkM2tnaxCcZBLcFXuv4bovs5xxfI6JuPvxSTzN": {
+   "name": "il2cpp_thread_walk_frame_stack",
+   "rva": "0x66ae40",
+   "guard": null
+  },
+  "eMwLms72nkTtyU9wmzxBbBfeel2EwITROrF4Cj3TQGc3eEI0hzZ0aPFNHrGazCGP": {
+   "name": "il2cpp_current_thread_walk_frame_stack",
+   "rva": "0x66ade0",
+   "guard": null
+  },
+  "h4O79VXm7WWnEuVIbXjYfmuHl7EzfARj12iCLiJ9fVYKHYVfbOzpeXX6KhVbqygG": {
+   "name": "il2cpp_is_vm_thread",
+   "rva": "0x66add0",
+   "guard": null
+  },
+  "Bd6bIzit7hMFkmQ9F0HjQrMjYhw4Re8R1nn5ms2UxDWrxpfJU38VxtcqAXnBdoL3": {
+   "name": "il2cpp_thread_detach",
+   "rva": "0x66adb0",
+   "guard": null
+  },
+  "tTebt2NimIffM5IC3FRpZg7OiZqSPDbcjKxiuKHJMu6U8iuAkFWUz9VqVA2DL5DS": {
+   "name": "il2cpp_thread_attach",
+   "rva": "0x66ada0",
+   "guard": null
+  },
+  "MbiZlMqV3LaVwfFfWv0nDXPA1FwjGsprRvWMBNjriylT1yL0CqDitdn6wS8QpgpL": {
+   "name": "il2cpp_thread_current",
+   "rva": "0x5feae0",
+   "guard": null
+  },
+  "uHibFl43uMdB1P4xNBvCTzLkPpRUMN2bscEsh1ITB7cGOKDv3yjfv2k867vpEkqQ": {
+   "name": "il2cpp_string_is_interned",
+   "rva": "0x66ad90",
+   "guard": null
+  },
+  "hJJAuc8jEksaSg4DsUcWeXIUNGFqYKWU2RLSJzAzSN520p3d5w0wiSbvbYWXHRu3": {
+   "name": "il2cpp_string_intern",
+   "rva": "0x66ad80",
+   "guard": null
+  },
+  "hadDqMP77xlDtDQeXnenwG0nMhFED0nL33jOgOT45wXUsiZUBQWzdipMj00ihlEg": {
+   "name": "il2cpp_string_new_wrapper",
+   "rva": "0x66ad00",
+   "guard": null
+  },
+  "Z9DaF0TltA8TRHwrmxo4S0Vvo5nLYQr8QorTMpA1TpGsOjh9GKuUhDLjniVJNhwM": {
+   "name": "il2cpp_string_new_utf16",
+   "rva": "0x66ad30",
+   "guard": null
+  },
+  "fv8q9CrVEPECjqLo2H0tYqYfxCt5xkQE8iVUERnAueJqSgp6RDBZTN3ZH32Givxu": {
+   "name": "il2cpp_string_new_len",
+   "rva": "0x66ad20",
+   "guard": null
+  },
+  "vv9zkgt1wAgqm09G08SIxaiRR0TT5OuUr51HofDce511gD8m2MZe6mIznsRtwJ6S": {
+   "name": "il2cpp_string_new",
+   "rva": "0x66ad00",
+   "guard": null
+  },
+  "mmT3bQHRfPV30m445RYFtdj2UvN26koA3BbXLduxzd1s2oEOjxXosmTkd1iQcOV5": {
+   "name": "il2cpp_string_chars",
+   "rva": "0x66acf0",
+   "guard": null
+  },
+  "Js7HM98jhpsqWSkD59ZsFvB4p3d2CebgG2QD6o3kHLEpav7wd6V77Oiv0drT5gRd": {
+   "name": "il2cpp_string_length",
+   "rva": "0x3b5f0",
+   "guard": null
+  },
+  "bkkWyBWW3Opkypheb3nlTsf6xRE9Yq77n1Mif1V72DGxW3VFjFVMFsLTenzQ6W7N": {
+   "name": "il2cpp_runtime_unhandled_exception_policy_set",
+   "rva": "0x2320",
+   "guard": null
+  },
+  "NOS5DIuvvUriopRdl7h52L3AuQdM09Sh8B1przdCPRmOsqOjyPpzbbekUrKXFSEv": {
+   "name": "il2cpp_runtime_object_init_exception",
+   "rva": "0x66ace0",
+   "guard": null
+  },
+  "BrSW82r3347TOcbd5WZIeO2MdHEi55jsbTJCSJBfq5zN49vHbadHyKy3zgSBxi77": {
+   "name": "il2cpp_runtime_object_init",
+   "rva": "0x66acd0",
+   "guard": null
+  },
+  "SUYIpFbpvESnIF6D3XyF40jVEqlXg36AEWHem94DHklgUAvz7IYsH2TaKdd8uojC": {
+   "name": "il2cpp_runtime_class_init",
+   "rva": "0x66acc0",
+   "guard": null
+  },
+  "UYQGidsC7oEdQAMTx6Hef93VEA6wetyUoilgRiLcw2AyYbHj8JzHLCO444bSg5xN": {
+   "name": "il2cpp_runtime_invoke_convert_args",
+   "rva": "0x66acb0",
+   "guard": null
+  },
+  "PeiAZkVqkrvVgYJqZehxZJFHhcQNTAxGfJPG8xg22V2f5xOTgOuyMteoJLsXEiHU": {
+   "name": "il2cpp_runtime_invoke",
+   "rva": "0x66aca0",
+   "guard": null
+  },
+  "rYZtXD3TVA66RNzd5VhLIJqkxMajc1N1XqXosPKZqXDCLgX6cOcdwqjVHP5kCTR3": {
+   "name": "il2cpp_monitor_try_wait",
+   "rva": "0x66ac90",
+   "guard": null
+  },
+  "iw54384OXk9HV4eGEL3rMPWCm5jAWfZkSBhKMU0CvP8idi9xtkGp3HdEJCS8ZD2R": {
+   "name": "il2cpp_monitor_wait",
+   "rva": "0x66ac80",
+   "guard": null
+  },
+  "GFzTjmhxMMBBWJBTg307f2mbdivuI6BfG2PCYCgQ7Hhs6HOTBqtVtdQUsxQa1WZP": {
+   "name": "il2cpp_monitor_pulse_all",
+   "rva": "0x66ac30",
+   "guard": null
+  },
+  "Ukr6TY2dWoMZWT1t58TQ8B1z6sjScaLhzcJOmHwhpHOs7nmp2e5T4y8Bt29APjaV": {
+   "name": "il2cpp_monitor_pulse",
+   "rva": "0x66ac20",
+   "guard": null
+  },
+  "MlAnpWs3GVJr5a7vENIxuVmQYyePYI2z99riCB1tUF9CZEDf5hKBHKc89Ty0SNf7": {
+   "name": "il2cpp_monitor_exit",
+   "rva": "0x66ac10",
+   "guard": null
+  },
+  "LhjRnYVxhbLGWd70ljSeosbqpiUPzTrAfJYkIrN7E7wbt3OggczFozVzf3Ceef7x": {
+   "name": "il2cpp_monitor_try_enter",
+   "rva": "0x66ac00",
+   "guard": null
+  },
+  "PUsCVQBYJElvxXSDRB98gwKoIkaEuJWelPJ4Stu7xJJGrS90WpuDc4ABkd3KP6D9": {
+   "name": "il2cpp_monitor_enter",
+   "rva": "0x66abf0",
+   "guard": null
+  },
+  "WY2oGDORbswafsuB3kmrAJkxEDHMYFELSMHO9eLSgfmxOaWfNZyibDdwOETc5b3G": {
+   "name": "il2cpp_value_box",
+   "rva": "0x5d2ab0",
+   "guard": null
+  },
+  "cjVJDMMWSSOqU1zoWYglDlVXtlsyboXZyFv6KeWYZDgCD1shlUXnPab1y7qrtoUE": {
+   "name": "il2cpp_object_unbox",
+   "rva": "0xd1e00",
+   "guard": null
+  },
+  "PpfJagt0ocgRbR4LXGHq0UpEKAeHNT965Bos8aXZLKayfvOpACpYlhic9K8JcVmE": {
+   "name": "il2cpp_object_new",
+   "rva": "0x66abe0",
+   "guard": null
+  },
+  "fPXTBPnJqX6WmghlHbxWbBSCQxuDlr9RQNga2RXuQuAbHeJY55BpBldP6vdduTy8": {
+   "name": "il2cpp_object_get_virtual_method",
+   "rva": "0x66abd0",
+   "guard": null
+  },
+  "Jo086GkO9omTqK4T2HdBC4tX18pwQ5iG6HjpGsqqFPSmQPAo934RYE1W5cg8qY8e": {
+   "name": "il2cpp_object_get_size",
+   "rva": "0x66ab70",
+   "guard": null
+  },
+  "RpsS6aRdgt8FqMKB7RLKLiBygjVZhWMUPrPeqsRwy210DwrnWPuRB2zRY3MWo15t": {
+   "name": "il2cpp_object_get_class",
+   "rva": "0x48d0",
+   "guard": null
+  },
+  "f7rgqVcjJ50iRNL3skvWOJh499v8QHfK08RLmodcXitFuIbOxf57jC2H0whrzdCb": {
+   "name": "il2cpp_property_get_parent",
+   "rva": "0x48d0",
+   "guard": null
+  },
+  "XSkx1MOZDIGwX9yaZuj6mnAlxNEjL6BIfQSM8QVnfeFXJDvuXZr2AkQTr99nhFoH": {
+   "name": "il2cpp_property_get_name",
+   "rva": "0x8c40",
+   "guard": null
+  },
+  "B858ajJXajFCLNB9qHnOJxOTi369QgmXroWYvBdOimKPvidM0T49wf0itmZhmJh3": {
+   "name": "il2cpp_property_get_set_method",
+   "rva": "0x1d8d0",
+   "guard": null
+  },
+  "UlF91hLg8FAGSIwZms12Eo6oqQLcwI9CKUHmqzrSxcNsXrzeYR9LY0LOprTkGJUz": {
+   "name": "il2cpp_property_get_get_method",
+   "rva": "0xc6a0",
+   "guard": null
+  },
+  "KN5jXuyKSU67dQwY9TyIZIaUMLBS1N0VBdZom3U2itZByWzj08iLYnXiMkHm3QTf": {
+   "name": "il2cpp_property_get_flags",
+   "rva": "0x53470",
+   "guard": null
+  },
+  "tjcF1VeRinbJXZHErVRQjKGCPdjY00Wds7CIPEv5PbGx2LFwOvgCVuiWMJ0XLq0s": {
+   "name": "il2cpp_method_get_param_name",
+   "rva": "0x66a9c0",
+   "guard": "token"
+  },
+  "r1BcQlZAjMszvnhfxxoG2bPpms7xz1piwZwwaQoaFtoZRSamQTSPL4ksmmZynCar": {
+   "name": "il2cpp_method_get_token",
+   "rva": "0x66a980",
+   "guard": "key"
+  },
+  "EtjvmuqsPU8QxtIbPh4rmo4vGgrA1MAhouNwlo7r9X2RnBS4lvTyC9hvzYYgc0Ad": {
+   "name": "il2cpp_method_get_flags",
+   "rva": "0x66a920",
+   "guard": "key"
+  },
+  "hW8UOY2YNwQR9z0AHQRCmcHoxpsGHsWwHOmGkoa6DGPnQvKkMpfICmhgoTwyGwru": {
+   "name": "il2cpp_method_has_attribute",
+   "rva": "0x66a8c0",
+   "guard": "key"
+  },
+  "CtLqiJLE1D4KjEP1cJxm38UiJFvBZHuhMzZ19o5aFm8vsi8PUwusKxcKJCQNojOt": {
+   "name": "il2cpp_method_get_class",
+   "rva": "0x66a890",
+   "guard": "token"
+  },
+  "IcqR5F43Gw17JXeCHWP9WF20CHN7tKXIvtOE1d4mflvykKEeKhQZYmTijzox17J6": {
+   "name": "il2cpp_method_get_param",
+   "rva": "0x66a820",
+   "guard": "key"
+  },
+  "z9qjGn0lxcPjRHbHWvV4EzhLKsMw91yN3aMGM3YzcHZtGhUZR9e2UcHe2OJoLDlG": {
+   "name": "il2cpp_method_get_param_count",
+   "rva": "0x66a7e0",
+   "guard": "key"
+  },
+  "kar7Q34TpgCebrm6RfNY9UNIAZQyWmMDX1U9gGSLj0cgG2cvM2SnwmrCxTH1nF6c": {
+   "name": "il2cpp_method_is_instance",
+   "rva": "0x66a790",
+   "guard": "key"
+  },
+  "l1ckLXi2Zo0YuJniv2c52jomulEi1Ib0Hx3toMM5DYh69xDyEdJrm87eNZZAs9aq": {
+   "name": "il2cpp_method_is_inflated",
+   "rva": "0x66a740",
+   "guard": "key"
+  },
+  "tOgKdq9CAtrgRLq96tz6qIQyzigVHKgzdHaC1dElfBnglqWoSLR7l0mY8Sl5jo40": {
+   "name": "il2cpp_method_is_generic",
+   "rva": "0x66a700",
+   "guard": "key"
+  },
+  "k0wJohDYNKU7xQnULOQr7S9w8K12bkmg0WM7Ujowa0axg8OHCf4OACxE09LNqKXC": {
+   "name": "il2cpp_method_get_object",
+   "rva": "0x66a6c0",
+   "guard": "token"
+  },
+  "DVRP0ArF7JXKD2nbOtf6IGGb0uhlVMw7o3NfI0QFmLi0XgTCEDPN715coQZFtgUv": {
+   "name": "il2cpp_method_get_from_reflection",
+   "rva": "0x66a690",
+   "guard": "token"
+  },
+  "ezXXDWgoklRtmx3kX43ZM2eerkZcAPM5MGHC3r6tbcym0pFG6DggzLQmvSFt7dYE": {
+   "name": "il2cpp_method_get_name",
+   "rva": "0x66a660",
+   "guard": "token"
+  },
+  "N3MGVurxnG1zOwG8uUY5xc9W11u963BCM12T2fKNod0M2QeAghrJxHJS30O4asAt": {
+   "name": "il2cpp_method_get_declaring_type",
+   "rva": "0x66a630",
+   "guard": "token"
+  },
+  "jWUKHA85U0ciDwB4AStGFC9iE6gWBXfiG7KgMdFWOfXNMFLv7GAdjUgTWMgLumD6": {
+   "name": "il2cpp_method_get_return_type",
+   "rva": "0x66a5f0",
+   "guard": "key"
+  },
+  "fIi4YbraTNicoc5YqxOrYMKUwp5h5mZVMt17FUQXsJTnXz2F69JzaQlE7xHIfjfH": {
+   "name": "il2cpp_unity_liveness_free_struct",
+   "rva": "0x66a5a0",
+   "guard": null
+  },
+  "JJspVOiYzm9ZSkEqTVpJNIbAC51D0zfBRYwD8ScMAKt8FNPEYJKC16BhI1X0WP7a": {
+   "name": "il2cpp_unity_liveness_finalize",
+   "rva": "0x66a590",
+   "guard": null
+  },
+  "a31wbXNNi8Vokfl5EiFIcMoHHSJGhcsm64tGWQStIm3dcr8XrIzTkFCyPtZtngFf": {
+   "name": "il2cpp_unity_liveness_calculation_from_statics",
+   "rva": "0x66a580",
+   "guard": null
+  },
+  "NsdcBUrYwPinz3pNofjNoKzLJH2LU1Opvd2C9L7k2azuzOcUgmZbbYFj3CD42PdE": {
+   "name": "il2cpp_unity_liveness_calculation_from_root",
+   "rva": "0x66a520",
+   "guard": null
+  },
+  "IkvF7MooYiSnDBrnytBJbnGaQ2EeWdxzjA9G6K6WAXXMUcOy5jYW9I1COvZehkBU": {
+   "name": "il2cpp_unity_liveness_allocate_struct",
+   "rva": "0x66a510",
+   "guard": null
+  },
+  "W5l3Ssqw6EBYC86FzfLIFXf8GEmZodYrD6buqkrD0stORsf3yPcLUDqi0mxnfBi2": {
+   "name": "il2cpp_allocation_granularity",
+   "rva": "0x52fb90",
+   "guard": null
+  },
+  "MXHj4VVS68ktGVyAXCagul5m8DeyQkdoiNcfkAFGOFT6qCd9WhOpijhI2ulBRwbW": {
+   "name": "il2cpp_offset_of_array_bounds_in_array_object_header",
+   "rva": "0x52fb90",
+   "guard": null
+  },
+  "ksBQYKAU9KOk38Ku6JUHRLHriw2rFH11NUdYJoMVxxeW2RJArznP5AWKUkIBSipB": {
+   "name": "il2cpp_offset_of_array_length_in_array_object_header",
+   "rva": "0x66a500",
+   "guard": null
+  },
+  "FOJfaqWss1nqRP2KaQRmVhpRv1aguZP5Yb0sjpRgHKnqhb4BwXidxH2Dz1TjpQ7D": {
+   "name": "il2cpp_array_object_header_size",
+   "rva": "0x66a4f0",
+   "guard": null
+  },
+  "ZneRCjkqtncLSEyiaqsoZxgZtuzfGOMxcNDhvS7AaIPB6TuSxu3FiurMgoxiUfTO": {
+   "name": "il2cpp_object_header_size",
+   "rva": "0x52fb90",
+   "guard": null
+  },
+  "AkEbuCs8Wv93uZVap1M1mC7TIAQ1zOwWZNwM08IyYKUDvAzAJlZ8P9ucmVC3VAIh": {
+   "name": "il2cpp_gchandle_foreach_get_target",
+   "rva": "0x66a4c0",
+   "guard": null
+  },
+  "n63ItMVZsF7J3FxFJGIeKFQIwpVD8V9We2l5nLTmeQk1Wv930gIHZvuUpvle0s0G": {
+   "name": "il2cpp_gchandle_free",
+   "rva": "0x66a4b0",
+   "guard": null
+  },
+  "EvDp0MVtao9mZCWCzlIieQ6pNSJx3f8dsrikRK3dkEXA1hjdYZFCwU53yoMidxz4": {
+   "name": "il2cpp_gchandle_get_target",
+   "rva": "0x66a4a0",
+   "guard": null
+  },
+  "eS36lJj71e7LmHSUFa08xgmsOq4oe2DLh6Rf9maM8kqTFl0TP6XXP1t8GLs5O529": {
+   "name": "il2cpp_gchandle_new_weakref",
+   "rva": "0x66a470",
+   "guard": null
+  },
+  "UK4u9bI6ltSOxFVVTdwfI0tGNPncgEo9UAtmMWmrh7NWY2jmlhhiXCWdryRtXG0Q": {
+   "name": "il2cpp_gchandle_new",
+   "rva": "0x66a450",
+   "guard": null
+  },
+  "KzFlSAYtYJ98El5H5HT27kSIs0oPVDPydkm499wAjsWnXGhlsQ4ZfGGGR621ljIv": {
+   "name": "il2cpp_gc_is_heap_ptr",
+   "rva": "0x66a430",
+   "guard": "key"
+  },
+  "NBEq69ypdC408kcSshMnAieqcgMJ0JVFvXCL39tdnCO3uEke08MKWXFLwon0xYyE": {
+   "name": "il2cpp_gc_free_fixed",
+   "rva": "0x66a420",
+   "guard": null
+  },
+  "SM8YDfeYeL1aNl01XI5YmRyfhHwPYi0AFxp1CHED4vTncyppcLRRvpvio3R5Sza6": {
+   "name": "il2cpp_gc_alloc_fixed",
+   "rva": "0x66a410",
+   "guard": null
+  },
+  "yRoUOXV15w07u42MfSSJJJrusjGEXwGn9FBXIqNhRJ6fEBw7I8kYZ4y3A3CFqreI": {
+   "name": "il2cpp_start_gc_world",
+   "rva": "0x66a3e0",
+   "guard": null
+  },
+  "zQYawHlG73B3BDlRpHzLBYYxzhaNc9BTPRZy5yMcVDD4EWbs4DA1CuzQ2BKpGID7": {
+   "name": "il2cpp_stop_gc_world",
+   "rva": "0x66a3d0",
+   "guard": null
+  },
+  "yJxMt62CsUsif7t4UMTdD9XqBNH9HCpMtfKWTnPZMKHtfUy9J6aBY6QDVgkPy250": {
+   "name": "il2cpp_gc_foreach_heap",
+   "rva": "0x66a390",
+   "guard": null
+  },
+  "R8I2wPeIQtBb7AAU1GeCBvbPbLLGIG01OuhE2ynuktpevg08WEd0dx2E731VeHaj": {
+   "name": "il2cpp_gc_set_external_wbarrier_tracker",
+   "rva": "0x2320",
+   "guard": null
+  },
+  "vXgBdDmHOgybbVQWviHBGMx3migeRtrzCjzaSXBn9FO7DBrKao15yXhXzmp4xi0u": {
+   "name": "il2cpp_gc_set_external_allocation_tracker",
+   "rva": "0x2320",
+   "guard": null
+  },
+  "g7lNXSl1ouo1hF67qlCUSZKEMKOpNJ5BVPBCVSHvvRXZYZpFRmctd1DswQbne5oO": {
+   "name": "il2cpp_gc_has_strict_wbarriers",
+   "rva": "0x59230",
+   "guard": null
+  },
+  "rhbd5ac3C9RT6VyePgUmq8fw3MGGrr1UHt7P3X2z7y1Kz6wveGIcjcRwbOjtEFMl": {
+   "name": "il2cpp_gc_wbarrier_set_field",
+   "rva": "0x66a330",
+   "guard": null
+  },
+  "AjPKTeeBEOXFN0NcW8awFndm9G5kmHtPEJ5M92FaOWqsX41Yz9ruJhPsgDLni4p7": {
+   "name": "il2cpp_gc_get_heap_size",
+   "rva": "0x66a320",
+   "guard": null
+  },
+  "T6CUtFPL5EjCaUOrQgpdFyrzRpnegU8aXAaKnoLLq9UAWPDpeToV6LAEPdcdsKEl": {
+   "name": "il2cpp_gc_get_used_size",
+   "rva": "0x66a310",
+   "guard": null
+  },
+  "SM58J3JNb7jXJcRDSKuw4wNm7Pbw8femvZTmYhP0mBv2HP84g5KQ46hE9Tb41mO5": {
+   "name": "il2cpp_gc_is_incremental",
+   "rva": "0x66a300",
+   "guard": null
+  },
+  "aLvLhgsAcLfYyX2UaAsLBBNHmYZdi9UD2An9lxyvBO2KZTfoTVfxZQDI7Yysrpsc": {
+   "name": "il2cpp_gc_set_max_time_slice_ns",
+   "rva": "0x66a2f0",
+   "guard": null
+  },
+  "legXfU4OBwAXwz99fijR9TbDr96VvGwYCUs2QOfIMlvnKH8FCUf4l4HEcMGgYis4": {
+   "name": "il2cpp_gc_get_max_time_slice_ns",
+   "rva": "0x66a2e0",
+   "guard": null
+  },
+  "Z1xFSvY1vUQKBAMiTiUK2O65VHtCoYGLENu1nfRykesG6WClsGZWKavv5CTkcvMH": {
+   "name": "il2cpp_gc_set_mode",
+   "rva": "0x66a2d0",
+   "guard": null
+  },
+  "jwqz3CZkcse5NjqlVTlMQsVvUuHEJYsnHiB5x4xB6f1uTLKzU86OrMw3L4PI4uLn": {
+   "name": "il2cpp_gc_is_disabled",
+   "rva": "0x66a2c0",
+   "guard": null
+  },
+  "buJaXxHO8xVARCIv3J9USXWIZfafz6lyjrIgFTGQPXkMrOtr3Wq3NYHoIbkRxCpc": {
+   "name": "il2cpp_gc_enable",
+   "rva": "0x66a270",
+   "guard": null
+  },
+  "oWCJXwQHB9gm44hfmfcXjqc9BN3d8k7VM4hTHHgPbSIKAfTtenBj9debTCijDMJq": {
+   "name": "il2cpp_gc_disable",
+   "rva": "0x66a220",
+   "guard": null
+  },
+  "JHYy8mgvNHy9seD5Zql5OctNft8eEzpMGTqhprZlYChzF9h3bRq9JHrNoltOoc0n": {
+   "name": "il2cpp_gc_start_incremental_collection",
+   "rva": "0x66a200",
+   "guard": null
+  },
+  "u8NMKtuszDXwDRiPDicW88ai9FdJ0DXpHeT5JiFFx9Q6OdQXy5YV648z7ENfqUC6": {
+   "name": "il2cpp_gc_collect_a_little",
+   "rva": "0x66a1f0",
+   "guard": null
+  },
+  "HvKCGh1loDzncp2BTkkcLE0d1oo2EqfAKzOIhAURpobi4mVfZRsgzCAjEHKr39Q7": {
+   "name": "il2cpp_gc_collect",
+   "rva": "0x66a1d0",
+   "guard": null
+  },
+  "p3FtOSJPczX7TJRCZGZAsEIWjMB9kaVCwqcJKOsvafBs3S3rYhzqMtzXvSjbqKEb": {
+   "name": "il2cpp_field_is_literal",
+   "rva": "0x66a1c0",
+   "guard": null
+  },
+  "qUPjbqwTTrj9j3bezs7ScR4jIXD4ac9qEZpsEUpH4f8vCg76eKUESRPM0FKoWCTR": {
+   "name": "il2cpp_field_set_value_object",
+   "rva": "0x66a160",
+   "guard": null
+  },
+  "Ptj2DxAzKTsAX6Jwy6de3QCeotKV92zHVO4t9OmW53HJdk3rYrZSMLfh0fOjXPzS": {
+   "name": "il2cpp_field_static_set_value",
+   "rva": "0x66a150",
+   "guard": null
+  },
+  "h1Kkjq4hlMeJRElJcQYG2BNmG5LnBmYVzYaXjNgeoBNRMjHPjwtitvKRnxNnOQQ9": {
+   "name": "il2cpp_field_static_get_value",
+   "rva": "0x66a100",
+   "guard": "key"
+  },
+  "lXlolUpH4AZEztbCETp729N0tZ5iPBq74pkVIwIN2srjPTXpuiJZuRToju5vYh2C": {
+   "name": "il2cpp_field_set_value",
+   "rva": "0x66a0f0",
+   "guard": null
+  },
+  "zq5XjcoVuAbGWooUYAqxerRKlgDOgSlnvHcEErF0IJ1yITLTyi0mJEonIvLdJKPL": {
+   "name": "il2cpp_field_has_attribute",
+   "rva": "0x66a0e0",
+   "guard": null
+  },
+  "aTMdIS8cT8WgpOCFVRofUMV8k3fijADGkBEAr9xYen0HUAeP2WvmYKpy7N2PM02s": {
+   "name": "il2cpp_field_get_value_object",
+   "rva": "0x66a080",
+   "guard": "key"
+  },
+  "aC7R5HZXanbhUViBEqww6RjMzYNWiamsFRnzDCHxJ0CFj3c5HcqJGGGttush3dPa": {
+   "name": "il2cpp_field_get_value",
+   "rva": "0x66a020",
+   "guard": "key"
+  },
+  "KRRwyKkOclvUhG2sAVrmF49b2NTrVKk2XALvCMUdlxjo2AjC5zNCSlbXRQEU022C": {
+   "name": "il2cpp_field_get_type",
+   "rva": "0x669fe0",
+   "guard": "key"
+  },
+  "sZTjDj56eZg6zttphRKn5e05Bz44IHhzpd4TfDOy2l6tcj9jNvcmznkr9XReoaxG": {
+   "name": "il2cpp_field_get_offset",
+   "rva": "0x669fb0",
+   "guard": "token"
+  },
+  "YbZO5TiCjBYYRrFXfW0GMJJ2dVYibdf8fHYw2jRbzQjqJYNhHXhbijfyC7Kk4aBg": {
+   "name": "il2cpp_field_get_object",
+   "rva": "0x669fa0",
+   "guard": null
+  },
+  "pD8gfnJUE1tfvc7uezuVJ7e4F3AKeV3spQgomLp36VqWySXNUHitSxMuzdKmX8QS": {
+   "name": "il2cpp_field_get_parent",
+   "rva": "0x669f70",
+   "guard": "token"
+  },
+  "uhvx9DEzsalKzit1RDDODoBOEWUBrfRSMtcfs69Lvx3zRkSvgGGUOSXjPR2nSdim": {
+   "name": "il2cpp_field_get_name",
+   "rva": "0x669f40",
+   "guard": "token"
+  },
+  "gd64pPP2HY72N4RwfL5aK9JGGbCIEqA0Gp4o1Pt5Z9KBnOu8eZXlz2VhDAynnhxr": {
+   "name": "il2cpp_field_get_from_reflection",
+   "rva": "0x1d8d0",
+   "guard": null
+  },
+  "kYVyH80zYp3O7oaaJQcjto59lPkFGChZRd9vuRjnlALbrYKJKF2iqkH73Wm2Xu3v": {
+   "name": "il2cpp_field_get_flags",
+   "rva": "0x669f30",
+   "guard": null
+  },
+  "uoVLhmGFa1c5dU77BTmbQ1AkfPxoljPnjPm9gb46ib3ljfgQlb0ArkDHYKFBYsu0": {
+   "name": "il2cpp_native_stack_trace",
+   "rva": "0x669e40",
+   "guard": null
+  },
+  "bXtYv702xjRhS7c3PBRTr2wkZeWwQnUDwgZZwkB0RwYLn1McjOG3dmajBi9rkDmj": {
+   "name": "il2cpp_unhandled_exception",
+   "rva": "0x669e30",
+   "guard": null
+  },
+  "xY1i0JqmYg4zNUTyhWo5zhYPKOoFqGeggYzWIozfosz1NQ8WXHomU59uamImuV5s": {
+   "name": "il2cpp_format_stack_trace",
+   "rva": "0x669d10",
+   "guard": null
+  },
+  "zj2U0c3rtYLeZhvszRkax1MvYEd3A4vWmQqVcm2dg7o1LzxqOEEo8HgMHH5w891z": {
+   "name": "il2cpp_format_exception",
+   "rva": "0x669c70",
+   "guard": null
+  },
+  "lqqapwyJf4BAcIEXFhfGZa2qnwBqaMArIrRB3nXr5VkU546Tg9pIPnDmy9X35iID": {
+   "name": "il2cpp_get_exception_argument_null",
+   "rva": "0x5d3050",
+   "guard": null
+  },
+  "FVWUD0EKCDY5HKfoxC9ESMDm7TkT0jqHOHuS0XwfcsK4SkndOtuqPxu8rKXUPUUt": {
+   "name": "il2cpp_exception_from_name_msg",
+   "rva": "0x669c60",
+   "guard": null
+  },
+  "VktBNcL3OsMGY8O7auEbCiHJ25s5bLQ1TdFYDz1amGK6DNI05H2dyGgVNTIRTP2d": {
+   "name": "il2cpp_raise_exception",
+   "rva": "0x669c50",
+   "guard": null
+  },
+  "PoooUmywAs79C6khzjxxXAyOT0YGZ2yWQbsiGFEeUrLz9W0EcXAppgjxZKE3x2HI": {
+   "name": "il2cpp_domain_get_assemblies",
+   "rva": "0x669c30",
+   "guard": null
+  },
+  "NDTY9WrayqvZU4ChhjfwjBcH3kyOGBChLGkpSUSWzk8gwVUprjNcS6WtAm5ZyMD6": {
+   "name": "il2cpp_domain_assembly_open",
+   "rva": "0x669c20",
+   "guard": null
+  },
+  "Ka41CcCxqJ39sPvOXK4qUm0lKR1OduYzpEPIxXmO54C5TCJSJQkwwSLFjTrVlXt6": {
+   "name": "il2cpp_domain_get",
+   "rva": "0x669c10",
+   "guard": null
+  },
+  "bzYsBm4NyNxT4brbVIvLnic47DpMOc5wYcJoJysVRn0xJsPPRxrSFMB2x4v87r8v": {
+   "name": "il2cpp_stats_get_value",
+   "rva": "0x669c00",
+   "guard": null
+  },
+  "it5ZFJmASyDPrDjFQEZLWLM6ABsumexd09c6LdfmocRKOyQT8L1oa6cJQ9zdr1nO": {
+   "name": "il2cpp_stats_dump_to_file",
+   "rva": "0x6699b0",
+   "guard": null
+  },
+  "c3HjiYCJdl59t5fOUvFwefQzcKfMbpbLeEAFCtMg3yXmpG3LWADA9hd8nihIS0IY": {
+   "name": "il2cpp_class_get_static_field_data",
+   "rva": "0x2870",
+   "guard": null
+  },
+  "h4wUB04ol98iS6A6QG8bJ6yFPnfATd6fKJXLDhDWgJMDzaDU4w80ylGnG1fnVEEi": {
+   "name": "il2cpp_class_get_data_size",
+   "rva": "0x6699a0",
+   "guard": null
+  },
+  "DLsgoY8qD3WqJ0NPr4sA6x36XIALdxT13YzWVcStBXO7G014NbXXDyjlRvtPxwnf": {
+   "name": "il2cpp_class_get_rank",
+   "rva": "0x669990",
+   "guard": null
+  },
+  "WKsAGJmPgevIapa0a5vA8EYbTA1A0aFUq4am2UCBNS48ydj7hzei0tgBVrRfSVYf": {
+   "name": "il2cpp_class_get_assemblyname",
+   "rva": "0x669980",
+   "guard": null
+  },
+  "ix4sp7I9BABeVhNVWlNrHalWcl4wqvF1VvLdIhfI6996Wlk8b0xacTLkmiqedlTf": {
+   "name": "il2cpp_class_get_image",
+   "rva": "0x48d0",
+   "guard": null
+  },
+  "k9U0wUZYRL65Kx7K17i81q3fomHjWHAIashab1FRGWEVBDzvGE9Axnp6gPLjmPbj": {
+   "name": "il2cpp_class_is_enum",
+   "rva": "0x669970",
+   "guard": null
+  },
+  "azBBBmgHJOpoEJaDQgAbjaQ7wJZKuCCqDOnqO1yYfnzt9WS2BwLlxyzaSEf1xGmh": {
+   "name": "il2cpp_class_has_references",
+   "rva": "0x669930",
+   "guard": null
+  },
+  "VphyqopNBacPXnDjRtyuiRXPJ96Bn39NnwWqckTUe3moPgt0bmU97pamBCZrsXAI": {
+   "name": "il2cpp_class_has_attribute",
+   "rva": "0x669920",
+   "guard": null
+  },
+  "v9DPRMSnYqrETwolnWscCs58uptwNPwcxuga6Jus9WERFkIa8tHOoRVheEvBsvJi": {
+   "name": "il2cpp_class_get_type_token",
+   "rva": "0x669910",
+   "guard": null
+  },
+  "DqBhoqUGPb2pOptswpe0Mq3oMCYmVCL3V8HQKiBXJhHG9Apc4Sas7WOrxnFVBHUn": {
+   "name": "il2cpp_class_get_type",
+   "rva": "0x6698d0",
+   "guard": "key"
+  },
+  "QMEv8DkWHdRHyLwktElXO4vquL5ijqEAgrxfAXYk5ypg6bpPdtOnH1P4rnbwIcNr": {
+   "name": "il2cpp_class_from_type",
+   "rva": "0x6698a0",
+   "guard": "token"
+  },
+  "IeEJz9IIjGhypoQRAWp1taWefCrZ2ZRF43qmHNomkVLlS4iWNflXjOJOrzD7STPt": {
+   "name": "il2cpp_class_array_element_size",
+   "rva": "0x669890",
+   "guard": null
+  },
+  "vlqHpa0gFzIz8qsSoKXcYbj6UNABKNUE5y0tjQBr4AW5qcnOmTuUR0tybtXLJzF2": {
+   "name": "il2cpp_class_is_interface",
+   "rva": "0x669880",
+   "guard": null
+  },
+  "KCrJbLLQCTPcUevXiSEIoFHWhCqfXutDVmZv6bmfaYGqEzoQrVGruZCl4EBIuF3h": {
+   "name": "il2cpp_class_is_abstract",
+   "rva": "0x669870",
+   "guard": null
+  },
+  "FvVKx69IAm9ojCMudCc7mNLibT6kkTFH6KAbSw9tsj2GXoKnQLF99jC8UMIOaYyQ": {
+   "name": "il2cpp_class_get_flags",
+   "rva": "0x669860",
+   "guard": null
+  },
+  "hltUJqvvJHPRd1JDPSjJryEaYaZso56u5DDMEgs6JdocxE6xprStTWCUQt5IBcgO": {
+   "name": "il2cpp_class_is_blittable",
+   "rva": "0x669850",
+   "guard": null
+  },
+  "oRma3Lp0yupwTJuDt2F28qDxqFKxEPmed9adh8s7mrmLYX01n5yYJdlaoZUxb2vT": {
+   "name": "il2cpp_class_value_size",
+   "rva": "0x669840",
+   "guard": null
+  },
+  "zsNmbVjpqihNB9NkTVozv31eXteeug2zAAfb53x3j8jrUu9mJBhL6dkKBIySQe5k": {
+   "name": "il2cpp_class_is_valuetype",
+   "rva": "0xe2dd0",
+   "guard": null
+  },
+  "RUkwRIdlfYJJ7WbCmnySGxJ7TZk2SJtr6UVqs77pK36KtIfzOtoAA17BlnM1xlCF": {
+   "name": "il2cpp_class_num_fields",
+   "rva": "0x6697f0",
+   "guard": "key"
+  },
+  "mJSP7Ga6goSaoJ5NOfVPglxc4G2lwMz7022wJDa7fGoKbCtOXOfby3icmQVBNYJE": {
+   "name": "il2cpp_class_instance_size",
+   "rva": "0x6697e0",
+   "guard": null
+  },
+  "U5KnHkzuYVXFdbN4LCV0AvR15XdpVJGnWxeh4OvGhzgh6sj7DgCuZTDIoSsTgjIo": {
+   "name": "il2cpp_class_get_declaring_type",
+   "rva": "0x6697a0",
+   "guard": "key"
+  },
+  "C8WAIic7djFm6InVhBeL2u9PzDvBxkqJLTacwWNtYwr7cE23QHU42UXm9hbeWKK3": {
+   "name": "il2cpp_class_get_parent",
+   "rva": "0x669760",
+   "guard": "key"
+  },
+  "iIjonaCX3ngaI06xNfXakvgp5vNFBmPhnhsXvQbNF7zIbjnmB0uuhHRYC3s1w6vQ": {
+   "name": "il2cpp_class_get_namespace",
+   "rva": "0x1d8d0",
+   "guard": null
+  },
+  "pxQgGUvHWYBGtuRvDetiWGus2IuA84O2xfhR3PlgcW8DwE4oN7UsVikVdxo8A4I1": {
+   "name": "il2cpp_type_get_name_chunked",
+   "rva": "0x669740",
+   "guard": null
+  },
+  "DshpEjqWdK9YasNi050AjvTW6pWkFgsMh3W3Wsib8NczeKWS0xtVsYbnIvtowfq7": {
+   "name": "il2cpp_class_get_name",
+   "rva": "0x669710",
+   "guard": "token"
+  },
+  "TPuHIoi3Ubc7KH75XuIUkfOZcyHaOJBU0udXPbq8Uvevm4IMkozgaeyXbEFjQiol": {
+   "name": "il2cpp_class_get_method_from_name",
+   "rva": "0x6696b0",
+   "guard": "token"
+  },
+  "FMJfKJuB7WRzCe6rSG3wMCCA5xiVNz4be4GRiZW2tO25D9JYm3pZxo2ijiknAJYI": {
+   "name": "il2cpp_class_get_methods",
+   "rva": "0x6695f0",
+   "guard": "key"
+  },
+  "TgzlLpLLm5XkB8Loqvdaf0nq9N3uaStlLvyc3YxqsQyiuR5wBNg0Skzb3il8wqLE": {
+   "name": "il2cpp_class_get_field_from_name",
+   "rva": "0x6695b0",
+   "guard": "token"
+  },
+  "HLXzNHvf3twYeLE9ErBV7rpUHruJ4xBqz29ox2fF7W0risa9G4rKdi2wvc2wmVkF": {
+   "name": "il2cpp_class_get_property_from_name",
+   "rva": "0x669550",
+   "guard": "key"
+  },
+  "T0vdH387QPCdd9D62cOhhXpukVaEdZb0pOv6KXjuUsTN0krTds1TKFheLa3V2E30": {
+   "name": "il2cpp_class_get_properties",
+   "rva": "0x5d6f60",
+   "guard": null
+  },
+  "p4WgFFhDMez8CPM9qqCH66mq2UT20xnIMyhTasKXf32nX51QnTqzssovSGoUVpNo": {
+   "name": "il2cpp_class_get_interfaces",
+   "rva": "0x6694f0",
+   "guard": null
+  },
+  "rBhEmdGLDTzp3KK0cG8SBbfqWPwUVtBECWefTI43tDIzOXzgsnwEsm4uw0SGQV0k": {
+   "name": "il2cpp_class_get_nested_types",
+   "rva": "0x669490",
+   "guard": "key"
+  },
+  "rQ9VGNmE1yPBulgkAllkNbagRgM5JFdouZ8dNZSCVxiAG0dg70ebjddtQ2dzaq5v": {
+   "name": "il2cpp_class_get_fields",
+   "rva": "0x6693e0",
+   "guard": "token"
+  },
+  "nW5XGOMwmvFsUbImd2Po91E1XbAriGaYs9E49JbqJIGtUNKof729YlsyreaFnunQ": {
+   "name": "il2cpp_class_get_events",
+   "rva": "0x6693d0",
+   "guard": null
+  },
+  "ub3rxte0m15cH2uIOPoYccVohBAKA4LihTwQ5sC3sTsUQ5xH5l4TOq6vpOj62DAs": {
+   "name": "il2cpp_class_get_element_class",
+   "rva": "0x4bbf0",
+   "guard": null
+  },
+  "jethW3uqK5zTwTl5aP17oqNdxnEBmMHx0fw11kCacmSUSYJZmxJELL75AqTIy3e8": {
+   "name": "il2cpp_class_from_system_type",
+   "rva": "0x669370",
+   "guard": "key"
+  },
+  "E1EA2fn34UwDc57jWXNqjOrggr4UuRJsk5jdZFmS0zsI5krp3xDsPhI6JxtKkDJm": {
+   "name": "il2cpp_class_from_name",
+   "rva": "0x669310",
+   "guard": "token"
+  },
+  "Z1Sa87USjCC3lEkZU2z9cPQ2DS2BuC1KzVLfL17OMINU4t6fXetmssOtk0GpftxR": {
+   "name": "il2cpp_class_from_il2cpp_type",
+   "rva": "0x6692e0",
+   "guard": "token"
+  },
+  "OPgdP4UO9CU8RZzk7PzVLOfhjMYcwsC2pR0BzoF7tRCL6u16MxqWmwnhJ83dfSrQ": {
+   "name": "il2cpp_class_has_parent",
+   "rva": "0x5d7280",
+   "guard": null
+  },
+  "OnIoEs27W3Y4F0EZJGwpvnCFQp0qZ7gjYCkKe4G4FxFNgFsl1evCdQsIVcIoBMiY": {
+   "name": "il2cpp_class_is_subclass_of",
+   "rva": "0x6692d0",
+   "guard": null
+  },
+  "vYPwNG8Juqm9vIlFRN8xOLWsCSHINQF8Ahe2MT1fIUf6YMjbmyvrG4AYbw348z5N": {
+   "name": "il2cpp_class_is_assignable_from",
+   "rva": "0x5d4130",
+   "guard": null
+  },
+  "dLqRZefmdBY8A0O4fdRPSIc2XXiK48b9tenh6GTBDTmDRrfFMHtAnaMFJx3c5Esf": {
+   "name": "il2cpp_class_is_inflated",
+   "rva": "0x6692c0",
+   "guard": null
+  },
+  "sDNJTgi382IPVjJ6JB6T7ZiwhuMnnOY7ydtE1wxF48yrSnoJFI5q5GqGvqBzD5Pu": {
+   "name": "il2cpp_class_is_generic",
+   "rva": "0x6692b0",
+   "guard": null
+  },
+  "cIN6aqAddJWrKeCBMhzxud0IBFIJXZmsOauvsSjGYOrQ8E6hMd2xkr29SfFFR1pn": {
+   "name": "il2cpp_class_is_inited",
+   "rva": "0x6692a0",
+   "guard": null
+  },
+  "qNA2WXVsoBP6kdaevxrOLXBwxrsmNbygtncUNsuS1tnx46PkWpRvpUWGleFEFJPm": {
+   "name": "il2cpp_class_enum_basetype",
+   "rva": "0x669290",
+   "guard": null
+  },
+  "FMlCJovQLJ3wj4tVqtIsOVzxiGEXrnpq5qhF97fhNSLwxelhFNMBYJ2ZnXudTHyx": {
+   "name": "il2cpp_class_for_each",
+   "rva": "0x669250",
+   "guard": "token"
+  },
+  "oNrvJUskJJ70bBU8wSKHk6MC6Q84rc8uOJ1GNPgbOYXSilAOv9yn5qAubZy2Vx2H": {
+   "name": "il2cpp_assembly_get_image",
+   "rva": "0x48d0",
+   "guard": null
+  },
+  "IQ90hu1rVLI0tSYszwEYsmK32xyvDju5I8ieapW41Ckjj4bQV68xsgbCgf7U5GXL": {
+   "name": "il2cpp_array_element_size",
+   "rva": "0x9be00",
+   "guard": null
+  },
+  "Y5kH2bGCxXbMDZiX9sQruMGKsErTHcivMNSX5SHeSDsXVaf4pSU6USUvyKoxUX5u": {
+   "name": "il2cpp_bounded_array_class_get",
+   "rva": "0x669240",
+   "guard": null
+  },
+  "NqoA95nFvqcHC5cNGjlXomF13pRVGqshw4dbheWxWMSPSgpzfo6PLWMJUxGToB9e": {
+   "name": "il2cpp_array_new_full",
+   "rva": "0x669230",
+   "guard": null
+  },
+  "WfD1EVqxncS1777h4gy6EnUu9b6EXwrCMH7c4yUi37VZrvEWt9ie6VNRui2DZWK0": {
+   "name": "il2cpp_array_new_specific",
+   "rva": "0x669220",
+   "guard": null
+  },
+  "eJwLoGNY7iSYd8BcrNEFlN0fElvshZmMvlDPV4zCWuP3hxqp4kv91amCTrgcluRh": {
+   "name": "il2cpp_array_new",
+   "rva": "0x6691f0",
+   "guard": null
+  },
+  "YUcwA30ASvBssTgsiA7RONHRkXrD5uq15QFJOtDZ90JIpiFN9AjNbZlunvmNMwFx": {
+   "name": "il2cpp_array_get_byte_length",
+   "rva": "0x660130",
+   "guard": null
+  },
+  "HKHShzOeW3mB7cHAeuQsVZmBaZuPH55ByKLOJNMu0CHDuRQ3SZqs4RAXxfSre8H0": {
+   "name": "il2cpp_array_length",
+   "rva": "0x8be0",
+   "guard": null
+  },
+  "umdXWQaXEWkF1KPK1dCoZUqWHBdzXsjK8jDq6XrIcxWoohwTTFHtxHiO5qqvMK9l": {
+   "name": "il2cpp_array_class_get",
+   "rva": "0x6691e0",
+   "guard": null
+  },
+  "lWIQ2EHc8AFp8CeZQmtKq8CjKDhRqabsmkPxZ3SGAUh2D9LdpclrbzNotzgzxZV8": {
+   "name": "il2cpp_free",
+   "rva": "0x61d260",
+   "guard": null
+  },
+  "E1JfirPI5rIRF4hJl07jBbvpnqXuIceViZcMbj2GNmd3kyJKa7Wfs9oJFt22Ev93": {
+   "name": "il2cpp_alloc",
+   "rva": "0x6691d0",
+   "guard": null
+  },
+  "fcTRyXbL2LxIzEKhO6sK8bHLkA1VCmaG9twsBfaacrFNEKpbYtU9kTffFhH86qiQ": {
+   "name": "il2cpp_resolve_icall",
+   "rva": "0x6691c0",
+   "guard": null
+  },
+  "wDvS0rK95GZlbDmlEEIw1W76sCvhO1AWCteyk3L69txCvkXzYd2yo1iOGyAy5Due": {
+   "name": "il2cpp_add_internal_call",
+   "rva": "0x6691b0",
+   "guard": null
+  },
+  "i2e6DZKllHACxiGS3kZz2v9dRg6W7kg7hOroh3otKQuG1FLCoKst9lwZ2apx3Xoa": {
+   "name": "il2cpp_get_corlib",
+   "rva": "0x6691a0",
+   "guard": null
+  },
+  "njxn5vXk8c5BMJwhBIhnkqJN4T28KU1dwPfGHpwJWR3Bhm0Sik2Gds79KUslDZKo": {
+   "name": "il2cpp_memory_pool_get_region_size",
+   "rva": "0x669190",
+   "guard": null
+  },
+  "TlHvn5ntkzndViFrdc8ktz4cd41cXcjdQImjD2d6o2XvQ5Ds5K22DcNCrEstekFh": {
+   "name": "il2cpp_memory_pool_set_region_size",
+   "rva": "0x669180",
+   "guard": null
+  },
+  "BOsjopsZDo1ExxoS7jDT7rn1rru0MFwP6cjsEO9eF3Fevaor2Cl7U49oBB165Cn7": {
+   "name": "il2cpp_set_memory_callbacks",
+   "rva": "0x669150",
+   "guard": null
+  },
+  "ZRrP4EbmMXlx6iopLiTVfwdlFUxXIQqGeX496WPE3K8P6XXntYS9tnFMOgkjhoN6": {
+   "name": "il2cpp_set_config",
+   "rva": "0x669140",
+   "guard": null
+  },
+  "dxEIx0VPC6nKvyoxZMlUAub5EdSSR17FsPETvNayJdy3RoBJ95WLChkTwIeuhc8K": {
+   "name": "il2cpp_set_config_utf16",
+   "rva": "0x669130",
+   "guard": null
+  },
+  "u6IHMof7Vpov1mGQQ5iyVM7voaaAfjk11sZQ5aDlklrJg0lxouT0Z5YW8ntLoO2L": {
+   "name": "il2cpp_set_commandline_arguments_utf16",
+   "rva": "0x669120",
+   "guard": null
+  },
+  "Pb4mPXG7EdSp7QZreumeFUBjlpbIN4OWQzdKmgJ7Zk2oMEIfApicYvldKVbzW8tK": {
+   "name": "il2cpp_set_commandline_arguments",
+   "rva": "0x669110",
+   "guard": null
+  },
+  "FtR5K77Zu4VzgBLvhMfFveHCyxK7AMhTE4VXYkhcWgh1MgtpUwhxsvTGWpGnxazR": {
+   "name": "il2cpp_set_temp_dir",
+   "rva": "0x6690e0",
+   "guard": null
+  },
+  "BFgHCtChxhNH0ynr6ma2VgYT0nueqsGt05Xqth1ghv9xhFfS9U6BVyGAQwRo9x1f": {
+   "name": "il2cpp_set_data_dir",
+   "rva": "0x6690b0",
+   "guard": null
+  },
+  "ZYmUFkmTH9YLCMUUzIrSOdS9SMGACoDtE4jAsslkfgnuVAPuzKDwEVd6gnc3NWqs": {
+   "name": "il2cpp_set_config_dir",
+   "rva": "0x669080",
+   "guard": null
+  },
+  "kSjKvlzFnZ0VEoOXHPy3KfV9pCpNbFZbJUTDKXhyf8MjpEdQvs0VtJch6ku25WDS": {
+   "name": "il2cpp_shutdown",
+   "rva": "0x669070",
+   "guard": null
+  },
+  "vhZNsIQ2QjCpfvwcMgeKX1lZH5i8ye6UgFalMg3pTcw6lUxDJFE08gqH59fxARDM": {
+   "name": "il2cpp_init_utf16",
+   "rva": "0x668f10",
+   "guard": null
+  },
+  "gKMcCq6RVuytlRGLY1dpcOVQEws3aR5rDHy756k3XXJztCUmYA4dfNaDZ6Hg7dQd": {
+   "name": "il2cpp_init",
+   "rva": "0x668e80",
+   "guard": null
+  }
+ },
+ "game_only_loader_names": [
+  "Pxz5l7tFR09p3w77wAl5MAU6hxahnhSiEmAz97t8PeRkQ6KKzJmP8j4wNDYX7lrJ",
+  "h1UR5I8zgmqHSJqkXzSN5cjureWGjFaDWicZm2O1LWIW3xNdnNaIDOOfSzA1VCqL"
+ ],
+ "not_in_loader": {
+  "DllCanUnloadNow": "0x5ed000",
+  "DllGetActivationFactory": "0x5ecc00",
+  "GG2Dxi4xjTgHaNQ2RGgxkzWRAz1MDOwEWA1l7UreYYJ9ulINOrsHt1SnUlc8qr3E": "0x66aaf0",
+  "SltiW7WhlWW4BQBHa1ACLblYIIz2P43xkJUlYQLPzKz0HQGLROvJpV1Z9EKoH4Cq": "0x66aaa0",
+  "TyT26qTuqVcbMvr1bYlaIthzS5ltfwiFii7i7NPB4btESZnOnSmSTBSIqukaeAo3": "0x66aad0",
+  "lcAUlNY2wY0aF2LuoE64mUmn6crLgThmfwer6OVm8oQG1icInH3ImuUCZnXivnWM": "0x66ab40",
+  "tLUJVE57pbIvZXwp0n7mvYk5RNBVRtXG5fLTA81jwvsstwy7ZWhduRiIBZ2icjp6": "0x66ab20",
+  "w8qZw8YXAVaieiJdHWjFUus8YQ5gNHtzkn64uPaPGsc9taSD9XpZgvIhQrbQdSk2": "0x66aa40",
+  "yL70mPT2WE8BssPY8Cg0rEtYOZocOtMXijGSc1rudxcMwhYxMmRKMtK8sjmwAQnC": "0x66aa50"
+ }
+}
