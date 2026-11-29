@@ -531,6 +531,39 @@ class Decompiled:
         grams.update(plain)
         return grams
 
+    def arguments(self, rva, depth=0):
+        """How many arguments the decompiler gave a function, read through a thunk to the function behind it"""
+        entry = self.entries.get(rva)
+        if not entry or not entry["pseudo"]:
+            return None
+        head = entry["pseudo"][:entry["pseudo"].find("{")]
+        if ("attributes: thunk" in head or (entry["size"] <= 16 and len(entry["calls"]) == 1)) and depth < 3 and entry["calls"]:
+            behind = self.arguments(entry["calls"][0], depth + 1)
+            if behind is not None:
+                return behind
+        text = " ".join(line for line in head.split("\n") if not line.lstrip().startswith("//"))
+        level, start, inner = 0, 0, None
+        for i, ch in enumerate(text):
+            if ch == "(":
+                if level == 0:
+                    start = i
+                level += 1
+            elif ch == ")":
+                level -= 1
+                if level == 0:
+                    inner = text[start + 1:i].strip()
+        if inner is None:
+            return None
+        count, level = (0 if inner in ("", "void") else 1), 0
+        for ch in inner:
+            if ch in "(<":
+                level += 1
+            elif ch in ")>":
+                level -= 1
+            elif ch == "," and level == 0:
+                count += 1
+        return count
+
 
 def weighted_cosine(a, b, weight):
     shared = sum(a[k] * b[k] * weight[k] ** 2 for k in a if k in b)
@@ -571,6 +604,13 @@ def solve_decompiled(tables, groups, stock_func, known, client, stock):
             return scores[func, real]
 
         assigned = {n: known[n] for n in names if n in known}
+        folded, stock_folded = defaultdict(list), defaultdict(list)
+        for n in names:
+            if shared[func_of[n]] > 1:
+                folded[func_of[n]].append(n)
+        for real in table_reals:
+            if stock_shared[stock_func[real]] > 1:
+                stock_folded[stock_func[real]].append(real)
 
         def assign(name, real, evidence, measured):
             assigned[name] = real
@@ -608,6 +648,24 @@ def solve_decompiled(tables, groups, stock_func, known, client, stock):
                     taken.add(r)
                 changed = True
 
+            # Entries that share one function carry the names stock gives to one function as well.
+            # Whichever way they pair up inside such a group, each name runs the same code
+            for func, members in folded.items():
+                behind = {stock_func[known[n]] for n in members if n in known and known[n] in stock_func}
+                if len(behind) != 1:
+                    continue
+                reals = stock_folded.get(behind.pop(), [])
+                if sorted(map(len, members)) != sorted(map(len, reals)):
+                    continue
+                free = sorted((n for n in members if n not in assigned), key=len)
+                wanted = sorted((r for r in reals if r not in taken and r not in claimed_elsewhere), key=len)
+                if not free or [len(n) for n in free] != [len(r) for r in wanted]:
+                    continue
+                for n, r in zip(free, wanted):
+                    assign(n, r, "shares its function with a named entry", {"group": len(members)})
+                    taken.add(r)
+                changed = True
+
             free_of_length = Counter(len(n) for n in names if n not in assigned)
             for name in names:
                 if name in assigned:
@@ -632,29 +690,34 @@ def solve_decompiled(tables, groups, stock_func, known, client, stock):
                     ranked = sorted(((agreement(func, real), real) for real in pool), reverse=True)
                     top, real = ranked[0]
                     margin = top - ranked[1][0] if len(ranked) > 1 else 1.0
-                    # Twins that differ by a field offset tie here, because the client lays its structs out differently
-                    if position:
-                        # A single candidate could be a stranger the linker moved in between these neighbours
-                        if size < DISTINCTIVE or top < (0.65 if len(ranked) == 1 else 0.6) or margin < 0.2:
-                            continue
-                    elif size < 100 or top < 0.85 or margin < 0.2:
-                        # With nothing but code to go on, among every name of that length in the table
-                        continue
-                    # A getter and its setter look alike, so the name goes to whichever entry fits it best
                     rivals = [func_of[n] for n in names
                               if n != name and n not in assigned and len(n) == length and shared[func_of[n]] == 1
                               and (not position or low < func_of[n] < high)]
-                    lead = top - max((agreement(f, real) for f in rivals), default=0.0)
-                    if lead <= MIN_LEAD:
-                        continue
-                    if position and len(rivals) + 1 == len(pool):
+                    paired = None
+                    if position and len(rivals) + 1 == len(pool) == len({stock_func[r] for r in pool}):
                         # As many entries as names of this length lie between the neighbours, so they pair up in order
-                        place = sorted(rivals + [func]).index(func)
-                        if sorted(pool, key=stock_func.get)[place] != real:
-                            continue
-                    assign(name, real, "code picks it" + (" among its neighbours" if position else ""),
-                           {"structure": round(top, 3), "margin": round(margin, 3), "size": size,
-                            "candidates": len(ranked), "lead": round(lead, 3)})
+                        paired = sorted(pool, key=stock_func.get)[sorted(rivals + [func]).index(func)]
+                    takes = client.arguments(func)
+                    # Twins that differ by a field offset tie here, because the client lays its structs out differently
+                    if position:
+                        # A single candidate could be a stranger the linker moved in between these neighbours
+                        by_code = size >= DISTINCTIVE and top >= (0.65 if len(ranked) == 1 else 0.6) and margin >= 0.2
+                    else:
+                        # With nothing but code to go on, among every name of that length in the table
+                        by_code = size >= 100 and top >= 0.85 and margin >= 0.2
+                    if by_code:
+                        # A getter and its setter look alike, so the name goes to whichever entry fits it best
+                        lead = top - max((agreement(f, real) for f in rivals), default=0.0)
+                        by_code = lead > MIN_LEAD and paired in (None, real)
+                    if by_code:
+                        assign(name, real, "code picks it" + (" among its neighbours" if position else ""),
+                               {"structure": round(top, 3), "margin": round(margin, 3), "size": size,
+                                "candidates": len(ranked), "lead": round(lead, 3)})
+                    elif paired is not None and takes is not None and takes == stock.arguments(stock_func[paired]):
+                        assign(name, paired, "same place among names of its length, argument counts agree",
+                               {"structure": round(agreement(func, paired), 3), "arguments": takes, "peers": len(pool)})
+                    else:
+                        continue
                 taken.add(assigned[name])
                 free_of_length[length] -= 1
                 changed = True
@@ -678,16 +741,22 @@ def solve(args):
     if args.holdout:
         # Hide a fifth of the named entries at a time and see what the solver makes of them
         named = sorted(registered & set(known))
-        right, wrong = 0, []
+        func_of = {n: f for names, funcs in tables for n, f in zip(names, funcs)}
+        entry_of = {real: n for n, real in known.items() if n in func_of}
+        right, same, wrong = 0, 0, []
         for fold in range(5):
             hidden = set(named[fold::5])
             solved = solver({n: r for n, r in known.items() if n not in hidden})
             for n in hidden & set(solved):
                 if solved[n][0] == known[n]:
                     right += 1
+                elif (func_of.get(entry_of.get(solved[n][0])) == func_of[n]
+                      or stock_func.get(solved[n][0], 0) == stock_func.get(known[n], 1)):
+                    # Two names of one function changed places, either of them still reaches that function
+                    same += 1
                 else:
                     wrong.append(f"{known[n]} solved as {solved[n][0]} by {solved[n][1]}")
-        print(f"holdout: {right} right, {len(wrong)} wrong")
+        print(f"holdout: {right} right, {same} on another name of the same function, {len(wrong)} wrong")
         for line in wrong:
             print(f"  {line}")
 
