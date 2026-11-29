@@ -28,9 +28,17 @@ void logf(const char* fmt, ...) {
 // offset and a rough caller chain are written here. Reports only, never handles.
 // The exception path does not use the normal logger's critical section or FILE*.
 // One WriteFile per record also prevents partial-line interleaving between threads.
+void keep_fault_log(bool keep) {
+	FILE_DISPOSITION_INFO info{!keep};
+	SetFileInformationByHandle(fault_log, FileDispositionInfo, &info, sizeof info);
+}
+
 void fault_logf(const char* fmt, ...) {
 	if (fault_log == INVALID_HANDLE_VALUE)
 		return;
+	static LONG kept = 0;
+	if (!InterlockedExchange(&kept, 1))
+		keep_fault_log(true);
 	char line[1024];
 	va_list args;
 	va_start(args, fmt);
@@ -137,28 +145,37 @@ LONG WINAPI on_exception(PEXCEPTION_POINTERS info) {
 	return result;
 }
 
-// Keep a bounded history for failed launches. Active files are opened without delete sharing,
+// Keep a short history for failed launches. Active files are opened without delete sharing,
 // so another process cannot prune them. The stable tushonka.log path remains the current log.
 void prune_stale_logs() {
+	constexpr size_t kKept = 3;
+	constexpr wchar_t kFault[] = L"tushonka.fault.";
 	struct SavedLog {
 		std::wstring name;
 		uint64_t time;
 	};
-	std::vector<SavedLog> logs;
+	std::vector<SavedLog> sessions, faults;
 	WIN32_FIND_DATAW found = {};
 	HANDLE h = FindFirstFileW(path_in_dir(L"tushonka.*.log").c_str(), &found);
 	if (h == INVALID_HANDLE_VALUE)
 		return;
 	do {
 		if (_wcsicmp(found.cFileName, L"tushonka.log") != 0) {
-			logs.push_back({found.cFileName, (uint64_t(found.ftLastWriteTime.dwHighDateTime) << 32) |
-			                                     found.ftLastWriteTime.dwLowDateTime});
+			const bool fault = _wcsnicmp(found.cFileName, kFault, wcslen(kFault)) == 0;
+			// A fault log nothing was written to is sorted last, so it is the first to go
+			const bool empty = fault && !found.nFileSizeLow && !found.nFileSizeHigh;
+			(fault ? faults : sessions)
+			    .push_back({found.cFileName, empty ? 0 : (uint64_t(found.ftLastWriteTime.dwHighDateTime) << 32) |
+			                                                 found.ftLastWriteTime.dwLowDateTime});
 		}
 	} while (FindNextFileW(h, &found));
 	FindClose(h);
-	std::sort(logs.begin(), logs.end(), [](const auto& a, const auto& b) { return a.time > b.time; });
-	for (size_t i = 10; i < logs.size(); ++i)
-		DeleteFileW(path_in_dir(logs[i].name.c_str()).c_str());
+	for (auto* logs : {&sessions, &faults}) {
+		std::sort(logs->begin(), logs->end(), [](const auto& a, const auto& b) { return a.time > b.time; });
+		for (size_t i = 0; i < logs->size(); ++i)
+			if (i >= kKept || !(*logs)[i].time)
+				DeleteFileW(path_in_dir((*logs)[i].name.c_str()).c_str());
+	}
 }
 
 void initialize_diagnostics() {
@@ -177,8 +194,11 @@ void initialize_diagnostics() {
 
 	const auto fault_path =
 	    path_in_dir((L"tushonka.fault." + std::to_wstring(GetCurrentProcessId()) + L".log").c_str());
-	fault_log = CreateFileW(fault_path.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+	fault_log = CreateFileW(fault_path.c_str(), FILE_APPEND_DATA | DELETE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
 	                        OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+	// An empty fault log goes away with the process. The first record written keeps it
+	if (fault_log != INVALID_HANDLE_VALUE)
+		keep_fault_log(false);
 	prune_stale_logs();
 
 	AddVectoredExceptionHandler(1, on_exception);
