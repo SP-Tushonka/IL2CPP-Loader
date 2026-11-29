@@ -16,18 +16,24 @@ names far more entries. The two files come from idaexport.py, run in IDA on each
 list that functions writes. The two ways of solving name different entries, so merge joins their
 tables and leaves out whatever they disagree on.
 
+differ takes the result of a Diaphora diff of the client against the stock player and keeps the
+matches that land on a stock icall of the entry's name length, or on a function only one such
+icall calls.
+
 usage: icallalias.py solve <UnityPlayer.dll> <stock UnityPlayer.dll> <decrypted GameAssembly.dll> <names.tsv>
                            [--profile build_profile.h] [-o icall_solved.h] [--holdout]
                            [--decompiled <client export.json> <stock export.json>]
        icallalias.py functions <UnityPlayer.dll> [--stock] -o <functions.json>
        icallalias.py merge <icall_solved.h> <icall_solved.h>... -o <icall_solved.h>
+       icallalias.py differ <the four solve inputs> [--profile build_profile.h] --decompiled <client export.json>
+                            <stock export.json> --results <client_vs_stock.diaphora> -o <icall_differ.h>
        icallalias.py verify <UnityPlayer.dll> <icall_solved.h> <other UnityPlayer.dll> <other icall_solved.h> [--write]
        icallalias.py locate <the four solve inputs> [--profile build_profile.h] <icall name>...
        icallalias.py names <the four solve inputs> [--profile build_profile.h] [--solved icall_solved.h] [-o names.txt]
        icallalias.py save <UnityPlayer.dll> <build_profile.h> [-o fingerprints.json]
        icallalias.py match <UnityPlayer.dll> <fingerprints.json> [--write build_profile.h]
 """
-import argparse, bisect, json, math, re, struct, sys
+import argparse, bisect, json, math, re, sqlite3, struct, sys
 from collections import Counter, defaultdict
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -807,6 +813,62 @@ def merge(args):
     write_solved(args.output, stamps.pop(), ((real, next(iter(names))) for real, names in by_real.items() if real not in disputed))
 
 
+def differ(args):
+    """Names from a Diaphora diff of the client against the stock player"""
+    player, tables, groups, stock_func, known, _ = load_build(args)
+    client = Decompiled(args.decompiled[0], ()).entries
+    stock = Decompiled(args.decompiled[1], ()).entries
+    group_of = {real: group for group, reals in groups.items() for real in reals}
+    reals_at = defaultdict(list)
+    for real, func in stock_func.items():
+        reals_at[func].append(real)
+    matched = defaultdict(set)
+    rows = sqlite3.connect(args.results).execute("select type, address, address2, description from results")
+    for kind, address, stock_address, heuristic in rows:
+        # Its neighbourhood guess goes by code order, which the client does not keep
+        if kind in ("best", "partial") and heuristic != "Local affinity":
+            matched[int(str(address), 16) - player.base].add(int(str(stock_address), 16) - player.base)
+
+    def behind(func):
+        """A function and whatever it is only a thunk to"""
+        out, entry = [func], client.get(func)
+        while entry and entry["size"] <= 16 and len(entry["calls"]) == 1 and len(out) < 4:
+            out.append(entry["calls"][0])
+            entry = client.get(out[-1])
+        return out
+
+    claimed, found, checked, wrong = set(known.values()), {}, Counter(), []
+    for names, funcs in tables:
+        votes = Counter(group_of.get(known[n]) for n in names if n in known)
+        votes.pop(None, None)
+        by_length = defaultdict(list)
+        for group in votes:
+            for real in groups[group]:
+                by_length[len(real)].append(real)
+        for name, func in zip(names, funcs):
+            targets = {target for step in behind(func) for target in matched.get(step, ())}
+            pool = by_length[len(name)]
+            # The match is the stock icall itself, or a function that only one stock icall of this length calls
+            for way, options in (("is the stock function", [r for r in pool if stock_func[r] in targets]),
+                                 ("calls the stock function", [r for r in pool if targets & set((stock.get(stock_func[r]) or {}).get("calls", ()))])):
+                if not options:
+                    continue
+                if len({stock_func[r] for r in options}) != 1:
+                    break
+                if name in known:
+                    checked[way] += 1
+                    if stock_func.get(known[name]) != stock_func[options[0]]:
+                        wrong.append(f"{known[name]} matched as {options[0]}, {way}")
+                elif len(options) == 1 and options[0] not in claimed:
+                    found[name] = (options[0], way)
+                break
+    print(f"known names the diff also matched: {dict(checked)}, {len(wrong)} wrong")
+    for line in wrong:
+        print(f"  {line}")
+    print(f"named {len(found)}: {dict(Counter(way for _, way in found.values()))}")
+    write_solved(args.output, player.stamp, ((real, name) for name, (real, _) in found.items()))
+
+
 def verify(args):
     """Checks a solved table against the table solved for another build of the client"""
     player, other = Player(args.player), Player(args.other_player)
@@ -970,9 +1032,18 @@ def main():
     g = sub.add_parser("merge")
     g.add_argument("solved", nargs="+")
     g.add_argument("-o", "--output", required=True)
+    d = sub.add_parser("differ")
+    d.add_argument("player")
+    d.add_argument("stock")
+    d.add_argument("assembly")
+    d.add_argument("names")
+    d.add_argument("--profile")
+    d.add_argument("--decompiled", nargs=2, metavar=("CLIENT", "STOCK"), required=True)
+    d.add_argument("--results", required=True)
+    d.add_argument("-o", "--output", required=True)
     args = parser.parse_args()
     commands = {"save": save, "match": match, "solve": solve, "verify": verify, "names": write_names, "locate": locate,
-                "functions": functions, "merge": merge}
+                "functions": functions, "merge": merge, "differ": differ}
     sys.exit(commands[args.command](args))
 
 

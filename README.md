@@ -111,8 +111,15 @@ the random name out of the method's compiled wrapper in GameAssembly, and resolv
   do not, and a getter and its setter often swap places. Aligning a whole gap by order was wrong
   three times in four on names that were hidden, and walking out from a named entry one neighbour
   at a time was wrong 7% of the time where named entries are sparse. Neither is used.
-- The two ways of solving are merged and agree on every name they share. With the 2,589 the
-  wrappers name and the 24 named by hand the loader answers 6,424 of the 11,151 on 48982.
+- A Diaphora diff of the client against the stock player names a few hundred more. It matches
+  whole functions by control flow, constants and callers, which is hard on thousands of
+  near-identical glue functions, so only one icall in eight gets a match. `icallalias.py differ`
+  keeps a match that lands on a stock icall of the entry's name length, or on a function only one
+  such icall calls. Its Local affinity matches go by code order and are left out. Two of five that
+  disagreed with the solver were wrong by argument count. That names 359 on 48982, 71 of them in
+  the particle system.
+- All of these are merged and agree on every name they share. With the 2,589 the wrappers name
+  and the 24 named by hand the loader answers 6,783 of the 11,151 on 48982.
 - The stock player is the `win64_player_nondevelopment_il2cpp` one of Unity 6000.5.7f1, the
   version the client's player reports. It registers 11,151 names in 45 tables, and the client's
   tables match them in size except for ten more entries in the core table.
@@ -246,7 +253,10 @@ native Windows checks have run, but a live Wine/Proton game startup and raid rem
   many the solver gets right. `--decompiled <client export> <stock export>` makes it compare each
   candidate with the stock function's decompiled code, which names 3,556 on 48982 where position
   alone names 1,241. `icallalias.py merge <table> <table>... -o dll/icall_solved.h` joins the two
-  into 3,811 names and leaves out any name they disagree on.
+  into 3,811 names and leaves out any name they disagree on. `icallalias.py differ <the four
+  solve inputs> --profile dll/build_profile.h --decompiled <client export> <stock export>
+  --results <client_vs_stock.diaphora> -o build\icall_differ.h` turns a Diaphora diff into a
+  third table, which brings the merge to 4,170.
   `icallalias.py functions <UnityPlayer> [--stock] -o <rvas.json>` lists the functions to
   decompile, and `idat -A -c -S"tools\icallalias\idaexport.py <rvas.json> <export.json>"
   <UnityPlayer>` decompiles them and the helpers they call. `icallalias.py verify <UnityPlayer> dll/icall_solved.h <other
@@ -340,9 +350,19 @@ below, and `loader\build\<build>\` holds that build's outputs. Move the loose fi
       25 minutes with the holdout, five without. The holdout must report no wrong answer.
     - The same command with `--decompiled <client export.json> <stock export.json>
       -o build\icall_code.h`. About five minutes, and again no wrong answer.
+    - Optional, about 80 minutes for some 350 more names. Diaphora is an IDA script from
+      `github.com/joxeankoret/diaphora`, 3.5.0 was used. Export each player's IDA database with
+      `DIAPHORA_AUTO=1`, `DIAPHORA_EXPORT_FILE=<player>.sqlite` and
+      `DIAPHORA_EXPORT_MICROCODE=False` set, running `idat -A -S"<diaphora>\diaphora.py"
+      <UnityPlayer.dll.i64>`. About 15 minutes and 2 to 3 GB a player. Then, with
+      `DIAPHORA_SLOW_HEURISTICS=False` set, `python <diaphora>\diaphora.py <client>.sqlite
+      <stock>.sqlite -o build\icall\client-<build>-vs-stock.diaphora`. About 50 minutes. Without
+      that setting it sits in its loop count heuristic for hours. Then `icallalias.py differ` as
+      under Tooling, which must report no wrong match on the known names.
     - `tools\icallalias\icallalias.py merge build\icall_plain.h build\icall_code.h
-      -o dll\icall_solved.h`. The two name different entries. A name they disagree on is left
-      out and printed, and each one is a rule in the solver that needs tightening.
+      build\icall_differ.h -o dll\icall_solved.h`. They name different entries. A name they
+      disagree on is left out and printed, and each one is a rule in the solver that needs
+      tightening.
     - `tools\icallalias\icallalias.py verify <DEV>\UnityPlayer.dll dll\icall_solved.h
       <previous DEV>\UnityPlayer.dll build\<previous build>\icall_solved.h --write`. Every name
       both builds solved must land on the same function. `--write` drops the ones that do not.
