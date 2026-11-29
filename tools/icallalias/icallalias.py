@@ -611,6 +611,11 @@ def solve_decompiled(tables, groups, stock_func, known, client, stock):
         for real in table_reals:
             if stock_shared[stock_func[real]] > 1:
                 stock_folded[stock_func[real]].append(real)
+        # The name lengths of a group, which tell one group from another without any member being named
+        lengths_of = Counter(tuple(sorted(map(len, members))) for members in folded.values())
+        stock_groups = defaultdict(list)
+        for stock_function, reals in stock_folded.items():
+            stock_groups[tuple(sorted(map(len, reals)))].append(stock_function)
 
         def assign(name, real, evidence, measured):
             assigned[name] = real
@@ -652,17 +657,21 @@ def solve_decompiled(tables, groups, stock_func, known, client, stock):
             # Whichever way they pair up inside such a group, each name runs the same code
             for func, members in folded.items():
                 behind = {stock_func[known[n]] for n in members if n in known and known[n] in stock_func}
-                if len(behind) != 1:
+                lengths = tuple(sorted(map(len, members)))
+                if len(behind) == 1:
+                    reals, evidence = stock_folded.get(behind.pop(), []), "shares its function with a named entry"
+                elif not behind and lengths_of[lengths] == 1 and len(stock_groups[lengths]) == 1:
+                    reals, evidence = stock_folded[stock_groups[lengths][0]], "its group of shared names matches one stock group only"
+                else:
                     continue
-                reals = stock_folded.get(behind.pop(), [])
-                if sorted(map(len, members)) != sorted(map(len, reals)):
+                if lengths != tuple(sorted(map(len, reals))):
                     continue
                 free = sorted((n for n in members if n not in assigned), key=len)
                 wanted = sorted((r for r in reals if r not in taken and r not in claimed_elsewhere), key=len)
                 if not free or [len(n) for n in free] != [len(r) for r in wanted]:
                     continue
                 for n, r in zip(free, wanted):
-                    assign(n, r, "shares its function with a named entry", {"group": len(members)})
+                    assign(n, r, evidence, {"group": len(members)})
                     taken.add(r)
                 changed = True
 

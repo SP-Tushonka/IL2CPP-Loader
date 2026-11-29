@@ -104,9 +104,15 @@ the random name out of the method's compiled wrapper in GameAssembly, and resolv
   That rule alone names 1,202 on 48982.
 - Entries that share one function take the names stock gives to one function, when one of them is
   already named and the name lengths of both groups match. Whichever way round they pair up, each
-  name runs the same code. The holdout counts such a swap apart from a wrong answer.
-- The two ways of solving are merged. On 48982 they share 989 names and agree on every one. With
-  the 2,589 the wrappers name and the 24 named by hand the loader answers 6,075 of the 11,151.
+  name runs the same code. The holdout counts such a swap apart from a wrong answer. A group with
+  no named member is matched by its name lengths alone, when one stock group and no other client
+  group has the same lengths. That names 345 on 48982.
+- Code order stops there. Neighbouring functions follow stock's order, but the blocks they sit in
+  do not, and a getter and its setter often swap places. Aligning a whole gap by order was wrong
+  three times in four on names that were hidden, and walking out from a named entry one neighbour
+  at a time was wrong 7% of the time where named entries are sparse. Neither is used.
+- The two ways of solving are merged and agree on every name they share. With the 2,589 the
+  wrappers name and the 24 named by hand the loader answers 6,424 of the 11,151 on 48982.
 - The stock player is the `win64_player_nondevelopment_il2cpp` one of Unity 6000.5.7f1, the
   version the client's player reports. It registers 11,151 names in 45 tables, and the client's
   tables match them in size except for ten more entries in the core table.
@@ -238,9 +244,9 @@ native Windows checks have run, but a live Wine/Proton game startup and raid rem
   --profile dll/build_profile.h` names the engine icalls the game never calls and writes
   `dll/icall_solved.h`. `--holdout` hides a fifth of the named entries at a time and reports how
   many the solver gets right. `--decompiled <client export> <stock export>` makes it compare each
-  candidate with the stock function's decompiled code, which names 3,207 on 48982 where position
+  candidate with the stock function's decompiled code, which names 3,556 on 48982 where position
   alone names 1,241. `icallalias.py merge <table> <table>... -o dll/icall_solved.h` joins the two
-  into 3,462 names and leaves out any name they disagree on.
+  into 3,811 names and leaves out any name they disagree on.
   `icallalias.py functions <UnityPlayer> [--stock] -o <rvas.json>` lists the functions to
   decompile, and `idat -A -c -S"tools\icallalias\idaexport.py <rvas.json> <export.json>"
   <UnityPlayer>` decompiles them and the helpers they call. `icallalias.py verify <UnityPlayer> dll/icall_solved.h <other
