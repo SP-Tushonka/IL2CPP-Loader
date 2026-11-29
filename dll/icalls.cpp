@@ -1,4 +1,6 @@
 #include "runtime.h"
+#include "build_profile.h"
+#include "icall_solved.h"
 #include "../src/export_lookup.h"
 #include "../src/pe.h"
 #include <cstring>
@@ -28,6 +30,8 @@ Il2Cpp il2cpp{};
 uintptr_t resolver = 0;
 uintptr_t image_start = 0;
 uintptr_t image_end = 0;
+bool aliases_match_player = false;
+bool solved_match_player = false;
 
 constexpr uint32_t kInternalCall = 0x1000;
 
@@ -125,15 +129,38 @@ const char* registered_name(const char* icall) {
 	return found;
 }
 
+const char* aliased_name(const char* icall) {
+	if (!icall)
+		return nullptr;
+	const std::string_view method(icall, strcspn(icall, "("));
+	if (aliases_match_player)
+		for (const IcallAlias& alias : kIcallAliases)
+			if (method == alias.engine)
+				return alias.registered;
+	if (solved_match_player)
+		for (const IcallAlias& alias : kIcallSolved)
+			if (method == alias.engine)
+				return alias.registered;
+	return nullptr;
+}
+
+const char* known_name(const char* icall) {
+	const char* registered = registered_name(icall);
+	return registered ? registered : aliased_name(icall);
+}
+
 void* hook_resolve(const char* name) {
 	if (void* address = il2cpp.resolve_icall(name))
 		return address;
 	// Misses are not logged. Il2CppInterop looks up every icall of a class at once, and the stub it
 	// keeps for a miss names the icall when a mod actually calls it.
-	const char* registered = registered_name(name);
-	void* address = registered ? il2cpp.resolve_icall(registered) : nullptr;
+	if (const char* registered = registered_name(name))
+		return il2cpp.resolve_icall(registered);
+	// A name read from the game's own wrapper cannot be wrong. One from a table can, so it is logged
+	const char* aliased = aliased_name(name);
+	void* address = aliased ? il2cpp.resolve_icall(aliased) : nullptr;
 	if (address)
-		logf("icall: %s answered through %s", name, registered);
+		logf("icall: %s answered from a table through %s", name, aliased);
 	return address;
 }
 
@@ -141,7 +168,7 @@ void* hook_resolve(const char* name) {
 // is made before their first call.
 void hook_add(const char* name, const void* method) {
 	il2cpp.add_internal_call(name, method);
-	if (const char* registered = registered_name(name)) {
+	if (const char* registered = known_name(name)) {
 		il2cpp.add_internal_call(registered, method);
 		logf("icall: %s replaced under %s too", name, registered);
 	}
@@ -168,6 +195,16 @@ void wrap_icall_lookups(FARPROC* table) {
 
 	image_start = reinterpret_cast<uintptr_t>(g_game_assembly);
 	image_end = image_start + pe::rd32(g_game_assembly, pe::rd32(g_game_assembly, 0x3c) + 24 + 56);
+
+	// The alias names are only valid for the player they were matched in
+	if (const auto* up = reinterpret_cast<const uint8_t*>(GetModuleHandleW(L"UnityPlayer.dll"))) {
+		const uint32_t e = pe::rd32(up, 0x3c);
+		aliases_match_player = pe::rd32(up, e + 8) == kUnityTimeDateStamp && pe::rd32(up, e + 24 + 56) == kUnitySizeOfImage;
+		solved_match_player = pe::rd32(up, e + 8) == kIcallSolvedStamp;
+	}
+	if (!aliases_match_player || !solved_match_player)
+		logf("icall: UnityPlayer is not the build the alias names were made for, hand matched %s, solved %s",
+		     aliases_match_player ? "used" : "left out", solved_match_player ? "used" : "left out");
 
 	// The export is a jump to the lookup every compiled wrapper calls
 	const auto* code = reinterpret_cast<const uint8_t*>(il2cpp.resolve_icall);

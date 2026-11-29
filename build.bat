@@ -45,4 +45,7 @@ if errorlevel 1 exit /b 1
 dotnet build tools\inlinecheck\inlinecheck.csproj -c Release --nologo -v q
 if errorlevel 1 exit /b 1
 
-echo built metadec, gadec, gafinish, sitescan, version.dll, idanames and inlinecheck in build\
+dotnet build tools\icallreach\icallreach.csproj -c Release --nologo -v q
+if errorlevel 1 exit /b 1
+
+echo built metadec, gadec, gafinish, sitescan, version.dll, idanames, inlinecheck and icallreach in build\

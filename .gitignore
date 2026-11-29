@@ -16,6 +16,9 @@ Release/
 # build.bat and the solution write here, including the metadata images and delta
 build/
 tools/inlinecheck/obj/
+tools/icallreach/obj/
+tools/idanames/obj/
+__pycache__/
 
 # Copies of game metadata used as metadec input, and anything metadec wrote beside them
 *.dat

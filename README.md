@@ -60,7 +60,12 @@ UnityBaseLibrariesSource = 6000.5.7.zip
 UnityLogListening = true
 ```
 
-Keep the matching Unity library ZIP in `BepInEx/unity-libs` for offline startup.
+Keep the matching Unity library ZIP in `BepInEx/unity-libs` for offline startup. `{VERSION}.zip`
+names it after the running player, which is what the release assets use. The ZIP has to be the
+player's own Unity version. Interop built from another version's libraries rebuilds stripped
+engine methods the way that version wrote them, and they ask for icalls this player never had,
+such as `AssetBundle::LoadFromFile_Internal` where Unity 6 only has `LoadFromFile_Internal_Injected`.
+Delete `BepInEx/interop` after correcting it so the interop is rebuilt.
 
 ### Engine icalls
 
@@ -68,18 +73,43 @@ The client's `UnityPlayer.dll` registers every engine icall under a random name,
 build, so `il2cpp_resolve_icall("UnityEngine.Application::SetLogCallbackDefined")` finds nothing on
 its own. `dll/icalls.cpp` answers the real name instead. It finds the method in the metadata, reads
 the random name out of the method's compiled wrapper in GameAssembly, and resolves that.
-`il2cpp_add_internal_call` registers a replacement under both names. No table is carried per build.
+`il2cpp_add_internal_call` registers a replacement under both names.
 
 - About 2,660 engine icalls resolve this way on both 48914 and 48982. That covers every icall the
   game's own code calls, `SetLogCallbackDefined` included, so `UnityLogListening` works.
 - A method the game has no compiled body for has no wrapper, so its icall stays unresolved. These
   are the bodies Il2CppInterop rebuilds from `unity-libs`, such as
-  `AssetBundle.LoadFromMemoryAsync` and `Time.unscaledTimeAsDouble`. Naming them would mean
-  matching native code between BSG's player and a stock one, and every method tried got some wrong.
+  `AssetBundle.LoadFromMemoryAsync` and `Time.unscaledTimeAsDouble`. Matching every one against a
+  stock player by code similarity got some wrong.
+- `kIcallAliases` in `dll/build_profile.h` names a few of those by hand, the IMGUI calls mods use
+  for windows, tooltips and focus. The player registers them from one shuffled name table with a
+  function table beside it. Each function was matched to stock by the GUIState fields and helpers
+  it uses. The names change every build and are only used when the UnityPlayer stamp matches.
+  `tools/icallalias` carries them to the next build by fingerprint.
+- A random name is as long as the real one, each character a random byte modulo 62 over
+  `a-zA-Z0-9`, so nothing else ties it to the icall and no function of the name recovers it.
+  `icallalias.py solve` uses the length. An unnamed entry gets a stock name when it has that
+  name's length, is registered from the same table, and lies between the same named neighbours
+  in the code. Where a same length name has no place of its own, the code has to resemble the
+  stock function as well. The result is `dll/icall_solved.h`, which carries the stamp of the
+  player it was solved for.
+- With both players decompiled in IDA, `solve --decompiled` compares each candidate's pseudocode
+  with the stock function's, helpers included, instead of its bytes. Numbers are blanked. The
+  client's engine structs sit 0x20 further along than stock's, so an offset proves nothing. A
+  name is given where position or a count backs the code up, and never to an entry that fits it
+  no better than another entry of the same length beside it. That keeps a getter and its setter
+  apart when both inline the same large helper. Where as many entries as names of one length lie
+  between two neighbours they pair up in order, and code that says otherwise names nothing.
+- The two ways of solving are merged. On 48982 they share 771 names and agree on every one. With
+  the 2,589 the wrappers name and the 24 named by hand the loader answers 4,960 of the 11,151.
+- The stock player is the `win64_player_nondevelopment_il2cpp` one of Unity 6000.5.7f1, the
+  version the client's player reports. It registers 11,151 names in 45 tables, and the client's
+  tables match them in size except for ten more entries in the core table.
 - A wrapper keeps the address it resolves on first call. A replacement made after that does not
   reach the game's own calls.
 
-`tushonka.log` names each icall answered this way, and each one left unresolved.
+`tushonka.log` names each icall answered from a table. A name read from the game's own wrapper is
+not logged, there are about a hundred per start, and neither is a miss.
 
 ### Why the image is replaced
 
@@ -145,7 +175,8 @@ for a `methodStart` several gigabytes out.
 | `dll/metadata.cpp` | In-process packed-header response |
 | `dll/services.cpp` | Service API compatibility hooks |
 | `dll/diagnostics.cpp` | Session logging, timing and separate fault reporting |
-| `dll/build_profile.h` | Supported client, Unity and Doorstop identities/addresses |
+| `dll/build_profile.h` | Supported client, Unity and Doorstop identities/addresses, hand matched icall names |
+| `dll/icall_solved.h` | Generated icall names for one UnityPlayer, see `tools/icallalias` |
 
 The generated API tables remain in `src/exports.*` and `src/guards.*`. `guardscan` emits
 sorted export names; initialization checks their ordering before binary search is used.
@@ -157,9 +188,10 @@ Initialization has explicit NotStarted/Installing/Ready/Failed states. Required 
 stop the process rather than reporting success and continuing with a partial bridge. Hook groups
 are checked before their first write, and repeated installation preserves the original targets.
 
-`tushonka.log` remains the current session log. Previous logs are archived, with ten matching
-historical log files retained where possible; active logs are not deleted. Access violations go
-to `tushonka.fault.<pid>.log` through a separate file handle, with recursive reporting suppressed.
+`tushonka.log` remains the current session log. Previous logs are archived, and the three newest
+are kept; active logs are not deleted. Access violations go to `tushonka.fault.<pid>.log` through a
+separate file handle, with recursive reporting suppressed. A fault log nothing was written to is
+deleted when the process ends, and the three newest with content are kept.
 `timing:` records measure UnityPlayer setup and GameAssembly bridge setup independently.
 
 ## Wine / Proton
@@ -197,6 +229,28 @@ native Windows checks have run, but a live Wine/Proton game startup and raid rem
 - `inlinecheck --old <binary> <methods.tsv> --new <binary> <methods.tsv> <source-dir>...`
   reports lost callers, missing methods and shared bodies. Compare against the last build played
   through, not only the immediately previous build.
+- `icallalias.py solve <UnityPlayer> <stock UnityPlayer> <decrypted GameAssembly> <names.tsv>
+  --profile dll/build_profile.h` names the engine icalls the game never calls and writes
+  `dll/icall_solved.h`. `--holdout` hides a fifth of the named entries at a time and reports how
+  many the solver gets right. `--decompiled <client export> <stock export>` makes it compare each
+  candidate with the stock function's decompiled code, which names 1,877 on 48982 where position
+  alone names 1,241. `icallalias.py merge <table> <table>... -o dll/icall_solved.h` joins the two
+  into 2,347 names and leaves out any name they disagree on.
+  `icallalias.py functions <UnityPlayer> [--stock] -o <rvas.json>` lists the functions to
+  decompile, and `idat -A -c -S"tools\icallalias\idaexport.py <rvas.json> <export.json>"
+  <UnityPlayer>` decompiles them and the helpers they call. `icallalias.py verify <UnityPlayer> dll/icall_solved.h <other
+  UnityPlayer> <other icall_solved.h> --write` checks the table against another build's and drops
+  any name the two builds disagree on. `icallalias.py save <UnityPlayer> dll/build_profile.h` fingerprints
+  every function in the hand matched `kIcallAliases`, and `icallalias.py match <new UnityPlayer>
+  --write dll/build_profile.h` finds them in a new player and rewrites the table. It only weighs
+  entries whose name is as long as the icall's and whose table is as large as the old one.
+  `icallalias.py locate <the four solve inputs> <icall name>...` lists the entries one icall could
+  be, and `icallalias.py names <the four solve inputs> --profile dll/build_profile.h --solved
+  dll/icall_solved.h -o build\icall_names.txt` writes every name the loader can answer. Needs
+  `pefile` and `capstone`, and IDA with the x64 decompiler for the exports.
+- `icallreach <DEV>\BepInEx\interop build\icall_names.txt <mod dll>...` lists the engine icalls a
+  mod can reach that the loader cannot answer, with one call site each. `--by-name` is for a mod
+  built against the Mono game.
 
 Changing a build profile requires regenerating and checking its associated metadata/API tables.
 Updating the PE identity constants alone does not port the loader.
@@ -242,7 +296,10 @@ below, and `loader\build\<build>\` holds that build's outputs. Move the loose fi
 7. `dll/build_profile.h`. Thirteen constants come from sitescan. `kIl2CppInitRva` and
    `kIl2CppInitUtf16Rva` are in the export map under their real names. `kTypeDefReadRva` and
    `kWidthsRva` are found as described in **Finding the typedef reader** below. The Doorstop three
-   describe `winhttp.dll`, so a client update leaves them alone.
+   describe `winhttp.dll`, so a client update leaves them alone. Then run
+   `tools\icallalias\icallalias.py match <DEV>\UnityPlayer.dll --write dll\build_profile.h`, which
+   reads `tools\icallalias\fingerprints.json`. Any name it reports as not matched has to be matched
+   by hand and added, and then `save` against the new player refreshes the fingerprints.
 8. `build.bat` by its full path from cmd. The `idanames` project references Cpp2IL out of
    `DEV\BepInEx\core`, so mirror BepInEx before this step or pass `CoreDir`.
 9. Mirror BepInEx from the previous install: `config`, `core`, `patchers`, `plugins`, `unity-libs`,
@@ -255,19 +312,64 @@ below, and `loader\build\<build>\` holds that build's outputs. Move the loose fi
     -o ida-<build>\names.tsv -m ida-<build>\methods.tsv`. Roughly a minute. This is also the real
     test of the metadata: a wrong header or field order gives nonsense names rather than
     `TarkovApplication` and friends. 48982 gave 211,635 named bodies of 213,984 methods.
-12. `gafinish <DEV> -passthrough -o build\finished-passthrough.bin`. See **Why the image is
+12. The solved icall table, which needs the `names.tsv` of step 11. The proxy leaves a table made
+    for another player out, so the old one does no harm until this is done. Copy the previous
+    `dll\icall_solved.h` to `build\<previous build>\` first, then:
+    - Decompile both players. The stock one is the `win64_player_nondevelopment_il2cpp`
+      `UnityPlayer.dll` of the Unity editor the client's player reports as its version, copied
+      into a folder of its own with its `.pdb`. For each player run
+      `tools\icallalias\icallalias.py functions <UnityPlayer.dll> -o <rvas.json>`, with `--stock`
+      for the stock one, and then
+      `idat -A -c -S"tools\icallalias\idaexport.py <rvas.json> <export.json>" <UnityPlayer.dll>`.
+      About ten minutes a player. The exports are kept in `build\icall\`, and the stock one only
+      changes with the Unity version.
+    - `tools\icallalias\icallalias.py solve <DEV>\UnityPlayer.dll <stock player>
+      build\GameAssembly.decrypted.dll ida-<build>\names.tsv --profile dll\build_profile.h
+      --holdout -o build\icall_plain.h`. This one goes by position alone and needs no IDA. About
+      25 minutes with the holdout, five without. The holdout must report no wrong answer.
+    - The same command with `--decompiled <client export.json> <stock export.json>
+      -o build\icall_code.h`. About five minutes, and again no wrong answer.
+    - `tools\icallalias\icallalias.py merge build\icall_plain.h build\icall_code.h
+      -o dll\icall_solved.h`. The two name different entries. A name they disagree on is left
+      out and printed, and each one is a rule in the solver that needs tightening.
+    - `tools\icallalias\icallalias.py verify <DEV>\UnityPlayer.dll dll\icall_solved.h
+      <previous DEV>\UnityPlayer.dll build\<previous build>\icall_solved.h --write`. Every name
+      both builds solved must land on the same function. `--write` drops the ones that do not.
+    - `build.bat` and `install.bat` again, because the table is compiled into the proxy.
+13. `gafinish <DEV> -passthrough -o build\finished-passthrough.bin`. See **Why the image is
     replaced** for what a pass looks like. gafinish carries nine RVAs of its own in
     `tools/gafinish/gafinish.cpp`, see **Carrying gafinish's RVAs** below.
-13. `inlinecheck --old <prev GameAssembly> <prev methods.tsv> --new <new ...> <source-dir>...`
+14. `inlinecheck --old <prev GameAssembly> <prev methods.tsv> --new <new ...> <source-dir>...`
     over Modules, Fika-Plugin, Fika-Dedicated and ABCS. 48982 reported `0 lost, 0 gone, 1 folded`,
     and that folded hit is a known false positive, the `GetAvailableActions` overload Fika does not
     reflect for. Compare against the last build actually played through.
-14. Bump `compatibleTarkovVersion` in the server's `configs/core.json`. Nothing else in the server
+15. Bump `compatibleTarkovVersion` in the server's `configs/core.json`. Nothing else in the server
     carries the build number.
-15. Copy `build\global-metadata.dat.delta` and `build\GameAssembly.dll.delta` into the Launcher
+16. Copy `build\global-metadata.dat.delta` and `build\GameAssembly.dll.delta` into the Launcher
     repo under `SPTushonka.Core\SPT_Data\Launcher\Patches\SPT-core\`, on the branch that ships.
-16. Commit the port here. Releases tag this repo with the release tag, and the release workflow
+17. Commit the port here. Releases tag this repo with the release tag, and the release workflow
     checks that the profile names the server's client version.
+
+### Naming an icall by hand
+
+For an icall a mod needs that neither table has. The mod's exception names it, as
+`ICall with signature ... was not resolved`, and `icallreach` lists every such icall a mod can
+reach before it is ever run.
+
+1. `icallalias.py locate` with the icall's name. Its random name is exactly as long as the real
+   one, and it is registered from the same table as the other icalls of its module, so the
+   command lists the unnamed entries of that length in that table.
+2. In a stock player of the same Unity line the functions of one bindings file lie in source order,
+   and the client's player keeps that order. The command marks the entries that lie between the
+   icall's named neighbours. The right one is among them unless the linker folded it into
+   identical code elsewhere, which the command also says.
+3. Compare the bodies of what is left with the stock function. A getter and its setter have names
+   of one length and sit side by side, so the order and the body both have to agree. The client's
+   player calls helpers stock inlines and the reverse, so the code score is only a hint. Its
+   engine structs can be laid out differently, so compare a field offset against a named
+   neighbour's rather than against stock. TimeManager and the LineRenderer parameters sit 0x20
+   further along.
+4. Add the pair to `kIcallAliases` in `dll/build_profile.h`, run `icallalias.py save` and rebuild.
 
 ### The lifted header bytes
 
