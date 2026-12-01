@@ -118,8 +118,70 @@ the random name out of the method's compiled wrapper in GameAssembly, and resolv
   such icall calls. Its Local affinity matches go by code order and are left out. Two of five that
   disagreed with the solver were wrong by argument count. That names 359 on 48982, 71 of them in
   the particle system.
-- All of these are merged and agree on every name they share. With the 2,589 the wrappers name
-  and the 24 named by hand the loader answers 6,783 of the 11,151 on 48982.
+- A getter or setter is told from its twins by the field it touches. The client moves the fields
+  of a class by a fixed amount, mostly 32 bytes, and the named entries of the class show by how
+  much. An entry is named when its numbers fit exactly one stock name of its length and argument
+  count once that shift is taken off, among the classes of the named entries on either side of
+  it. That names 97 on 48982. The class of the neighbours alone was wrong 4 times in 24, static
+  getters of several classes lie mixed together.
+- In a class the client did not move at all, the one entry that uses a name's exact numbers is
+  that name, wherever it lies. A class counts as unmoved when three or more of its named entries
+  use stock's numbers and none shows a shift. That names 27, most of them in `SystemInfo`.
+  Fitting a whole class with a guessed shift was 1 to 2% wrong on classes hidden in full, and
+  every miss came from the guess.
+- The compiler inlines some wrappers into the methods that call them. Such an icall has no body
+  the proxy could read a name from, but its name is still in those methods. `icallalias.py` gives
+  it to the one stock icall of its length that one of those methods is the property of, as
+  `SystemInfo.get_supportsShadows` is of `SupportsShadows`. That names 36 on both builds. 14 of
+  them the solvers had found already, each with the same name. They are written to the solved
+  table with the rest.
+- Names are carried between client builds with `icallalias.py carry`, which finds the function
+  of another build's name here and only accepts identical code with no twin on either side. All
+  3,973 names both builds had were found on the same function, and it brought 56 over. On 48914
+  the solvers reached 17 of the 24 names matched by hand without being given them, each on the
+  entry the hand table has.
+- Naming an entry by the matched functions it calls was tried on the Diaphora result and left
+  out. It stayed wrong once or twice in 350 known names whatever was added to it.
+- `tools/icallprobe` names getters and setters by what they do. A project built with the stock
+  editor runs on the stock player and again on the client's player, where a cut down proxy turns
+  the decipher pass off and answers the player's lookups of il2cpp's renamed exports. Both runs
+  make the same engine objects and call the raw icalls on them. A setter writes three values and
+  a getter reads after each. On the client every unnamed entry of the right table and name length
+  stands in for the icall. An entry is named when it alone gives the stock answers and they
+  follow what was written. Of 482 named accessors hidden from it, it put 335 back, 333 on the
+  entry the table had. The other two were the table's mistakes. Its `ArticulationBody`
+  `get_yDrive` and `get_zDrive` read back what `set_xDrive` and `set_yDrive` wrote. Every other
+  rule compares code, and no run of the engine had checked their names before.
+- `behave.py effects` does the same for methods that take and give plain values. Each candidate
+  is called once with fixed arguments between two readings of every named getter of the object.
+  An entry is named when it alone returns what the stock method returns and changes the getters
+  the stock method changes. A getter that changes with no call made, that reads differently on
+  two new objects, or that changes after one call in four gives back leftovers and is ignored.
+  Of 1,195 named methods hidden from it, it put 328 back, every one on the entry the table had.
+  It finds few new names. Most unnamed methods return nothing and change nothing a getter shows.
+- `behave.py audit` checks names with no other entry tried. It runs every named getter and setter
+  pair, and with `--methods <table>` it calls each name of that table on its own on both
+  engines. It found a third bad pair in the table, `ParticleSystemRenderer` `normalDirection`,
+  whose getter faults. A later pass found both on other entries. A name from icallprobe only
+  stays when this check confirms it. Of 1,051 found, 24 did not pass and were left out. They
+  return zero, hold leftovers, or sit in a class that is no longer called at all.
+- On 48982 that leaves 1,027 names from icallprobe, 4 of them corrections. 1,220 of 1,317 named
+  pairs answer alike on both engines and none fails. The rest do not follow a write on stock
+  either.
+- Trying an entry means calling a function with arguments meant for another one. Most wrong calls
+  fault and are caught. A call that ends or hangs the player is written to
+  `icallprobe_poison.txt` and never made again. Unity's bindings to the operating system are
+  another matter. Windows stopped with bugcheck 0x1A, memory management, during a run that let
+  `Unity.Baselib.LowLevel.Binding` through. Two things keep those out now. `DENY` in `behave.py`
+  skips every bucket that could hold a binding to the system, a device or the network.
+  `behave.py tables` reads the decompiled code of each client entry and marks the ones that
+  reach a Windows import within four calls, 132 on 48982, and those are never called, not even
+  under their own name. Each player runs in a job with a memory limit. Run it with nothing
+  unsaved open. An audit before that screen existed called the clipboard setter and replaced
+  what was on the clipboard.
+- All of these are merged. The code rules agree on every name they share, and a name from
+  icallprobe overrules them. With the 2,589 the wrappers name and the 24 named by hand the loader
+  answers 8,005 of the 11,151 on 48982.
 - The stock player is the `win64_player_nondevelopment_il2cpp` one of Unity 6000.5.7f1, the
   version the client's player reports. It registers 11,151 names in 45 tables, and the client's
   tables match them in size except for ten more entries in the core table.
@@ -251,12 +313,14 @@ native Windows checks have run, but a live Wine/Proton game startup and raid rem
   --profile dll/build_profile.h` names the engine icalls the game never calls and writes
   `dll/icall_solved.h`. `--holdout` hides a fifth of the named entries at a time and reports how
   many the solver gets right. `--decompiled <client export> <stock export>` makes it compare each
-  candidate with the stock function's decompiled code, which names 3,556 on 48982 where position
+  candidate with the stock function's decompiled code, which names 3,734 on 48982 where position
   alone names 1,241. `icallalias.py merge <table> <table>... -o dll/icall_solved.h` joins the two
   into 3,811 names and leaves out any name they disagree on. `icallalias.py differ <the four
   solve inputs> --profile dll/build_profile.h --decompiled <client export> <stock export>
   --results <client_vs_stock.diaphora> -o build\icall_differ.h` turns a Diaphora diff into a
-  third table, which brings the merge to 4,170.
+  third table. `icallalias.py carry <UnityPlayer> <table> <other UnityPlayer> <other table>
+  -o build\icall_carried.h` brings names over from another client build. With all four the merge
+  holds 4,369 names.
   `icallalias.py functions <UnityPlayer> [--stock] -o <rvas.json>` lists the functions to
   decompile, and `idat -A -c -S"tools\icallalias\idaexport.py <rvas.json> <export.json>"
   <UnityPlayer>` decompiles them and the helpers they call. `icallalias.py verify <UnityPlayer> dll/icall_solved.h <other
@@ -269,6 +333,29 @@ native Windows checks have run, but a live Wine/Proton game startup and raid rem
   be, and `icallalias.py names <the four solve inputs> --profile dll/build_profile.h --solved
   dll/icall_solved.h -o build\icall_names.txt` writes every name the loader can answer. Needs
   `pefile` and `capstone`, and IDA with the x64 decompiler for the exports.
+  `icallalias.py merge` takes `--trusted <table>` for a table from icallprobe, whose names
+  overrule the others, and `--without <file>` for names to leave out. With that table the merge
+  holds 5,392 names.
+- `tools\icallprobe\build.bat <editor version>` builds the probe and the Unity project it is
+  loaded into, under `build\icallprobe`. The probe reads its sites from `dll/build_profile.h`, so
+  it is built again for every client build. The project only changes with the Unity version.
+  `dotnet run tools\icallprobe\sigdump.cs <editor>\...\Variations\il2cpp\Managed
+  build\icallprobe\signatures.json` dumps the signature of every icall.
+  `behave.py tables <the four solve inputs> <client export> --profile dll\build_profile.h
+  --solved dll\icall_solved.h -o build\icallprobe\tables.json` collects what is named, and
+  `--without <file>` counts the listed names as unnamed.
+  `behave.py setup build\icallprobe\project\Builds build\icallprobe\version.dll
+  <DEV>\UnityPlayer.dll <tables.json> tools\exportmap\map-<build>.json <stock folder>
+  <client folder>` prepares a folder for each engine.
+  `behave.py audit <tables.json> <signatures.json> <stock folder> <client folder>
+  -o build\icall_disputed.txt` checks the named pairs, and with `--methods <table>
+  --report <json>` it also calls every name of that table on its own and lists the names that
+  passed. `behave.py run` with the same four arguments and `--holdout --fold <0 to 4>
+  --disputed <file>` hides a fifth of the named accessors and reports how many come back, and
+  with `-o build\icall_behaved.h` it names the unnamed ones. `behave.py effects` takes the same
+  arguments and does it for methods. `--report <json>` writes what a run named with its
+  evidence, and `--shards` sets how many players run at once. Needs the Unity editor of the
+  client's version with IL2CPP, and the .NET 10 SDK.
 - `icallreach <DEV>\BepInEx\interop build\icall_names.txt <mod dll>...` lists the engine icalls a
   mod can reach that the loader cannot answer, with one call site each. `--by-name` is for a mod
   built against the Mono game.
@@ -360,12 +447,31 @@ below, and `loader\build\<build>\` holds that build's outputs. Move the loose fi
       that setting it sits in its loop count heuristic for hours. Then `icallalias.py differ` as
       under Tooling, which must report no wrong match on the known names.
     - `tools\icallalias\icallalias.py merge build\icall_plain.h build\icall_code.h
-      build\icall_differ.h -o dll\icall_solved.h`. They name different entries. A name they
-      disagree on is left out and printed, and each one is a rule in the solver that needs
-      tightening.
+      build\icall_differ.h --profile dll\build_profile.h -o dll\icall_solved.h`. They name
+      different entries. A name they disagree on is left out and printed, and each one is a rule
+      in the solver that needs tightening. `--profile` keeps names matched by hand out of it.
+    - `tools\icallalias\icallalias.py carry <DEV>\UnityPlayer.dll dll\icall_solved.h
+      <previous DEV>\UnityPlayer.dll build\<previous build>\icall_solved.h
+      -o build\icall_carried.h`, then `merge` again with that file added. It brings over every
+      name the previous build's table has and this one lacks, by finding the same function
+      here. It must report no name on another function. About four minutes.
     - `tools\icallalias\icallalias.py verify <DEV>\UnityPlayer.dll dll\icall_solved.h
       <previous DEV>\UnityPlayer.dll build\<previous build>\icall_solved.h --write`. Every name
       both builds solved must land on the same function. `--write` drops the ones that do not.
+    - Optional, about ten minutes. Read the warning under **Engine icalls** first, it makes wrong
+      calls on purpose. `tools\icallprobe\build.bat`, with the editor version when Unity changed.
+      Then `behave.py tables`, `setup` and `audit` as under Tooling. `behave.py run --holdout`
+      for each fold with `--disputed build\icallprobe\folds.txt`. A hidden name it finds on
+      another entry than the table has is a wrong name in the table. Then
+      `audit --settled build\icallprobe\folds.txt -o build\icall_disputed.txt`, `tables` again
+      with `--without build\icall_disputed.txt`, and `behave.py run -o build\icall_behaved.h`.
+      `behave.py effects --holdout -o <table>` for the methods, which must also find no hidden
+      name on another entry. `icallalias.py merge` once more with `--trusted` for each of those
+      tables and `--without build\icall_disputed.txt`. Then `tables` and `setup` again and
+      `audit --methods <each table> --report <json>`. No pair may fail, and every name of those
+      tables that the report does not list goes into a `--without` file for a last merge.
+      On 48982 the first names came from the first fold's run, because the machine stopped during
+      the next one. `build\icall_behaved.h` holds the 1,027 that passed.
     - `build.bat` and `install.bat` again, because the table is compiled into the proxy.
 13. `gafinish <DEV> -passthrough -o build\finished-passthrough.bin`. See **Why the image is
     replaced** for what a pass looks like. gafinish carries nine RVAs of its own in
