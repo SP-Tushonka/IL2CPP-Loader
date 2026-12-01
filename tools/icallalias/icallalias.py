@@ -24,7 +24,8 @@ usage: icallalias.py solve <UnityPlayer.dll> <stock UnityPlayer.dll> <decrypted 
                            [--profile build_profile.h] [-o icall_solved.h] [--holdout]
                            [--decompiled <client export.json> <stock export.json>]
        icallalias.py functions <UnityPlayer.dll> [--stock] -o <functions.json>
-       icallalias.py merge <icall_solved.h> <icall_solved.h>... -o <icall_solved.h>
+       icallalias.py merge <icall_solved.h> <icall_solved.h>... [--profile build_profile.h] -o <icall_solved.h>
+       icallalias.py carry <UnityPlayer.dll> <icall_solved.h> <other UnityPlayer.dll> <other icall_solved.h> -o <carried.h>
        icallalias.py differ <the four solve inputs> [--profile build_profile.h] --decompiled <client export.json>
                             <stock export.json> --results <client_vs_stock.diaphora> -o <icall_differ.h>
        icallalias.py verify <UnityPlayer.dll> <icall_solved.h> <other UnityPlayer.dll> <other icall_solved.h> [--write]
@@ -72,6 +73,8 @@ class Player:
         self.starts = [f[0] for f in self.funcs]
         self.cache = {}
         self.hubs = set()
+        # Names the game's code gives without a wrapper of their own, which the proxy cannot read at run time
+        self.inlined = {}
 
     def cstr(self, rva):
         end = self.img.find(b"\0", rva)
@@ -259,8 +262,25 @@ class Player:
         return table_names, table_funcs
 
 
-def wrapper_names(assembly, names_tsv, stock_reals):
-    """Random name to real name, read from the game's own compiled icall wrappers"""
+def stem(method):
+    """A method name without what Unity adds between a property and the extern behind it, and whether it sets"""
+    method = re.sub(r"_Injected$", "", method.rsplit(".", 1)[-1])
+    sets = bool(re.match(r"set_|Set(?=[A-Z])", method))
+    method = re.sub(r"^(get_|set_|Get(?=[A-Z])|Set(?=[A-Z])|Internal_?)", "", method)
+    return sets, re.sub(r"(Internal|Impl|Native)$", "", method).lower()
+
+
+def same_method(real, owner):
+    """Whether a managed method of the game is the one a stock icall belongs to"""
+    typ, _, method = owner.partition("$$")
+    real_type, real_method = real.split("::")
+    if not method or real_type.split(".")[-1].replace("/", ".") != typ:
+        return False
+    return method == real_method or stem(method) == stem(real_method)
+
+
+def wrapper_names(assembly, names_tsv, stock_reals, registered):
+    """Random name to real name, read from the game's own compiled icall wrappers, and every method that uses a name"""
     # names.tsv spells a type without its namespace and a nested type with a dot
     by_short = defaultdict(list)
     for real in stock_reals:
@@ -299,7 +319,19 @@ def wrapper_names(assembly, names_tsv, stock_reals):
         # A method named differently from its icall shows as a length mismatch and is left out
         if len(texts) == 1 and len(reals) == 1 and len(next(iter(texts))) == len(reals[0]):
             out[next(iter(texts))] = reals[0]
-    return out
+    # A wrapper the compiler inlined has no body of its own. Its name is in the methods that call it
+    name_at = {m.start(): m.group().decode() for m in re.finditer(rb"[A-Za-z0-9]{16,}", img) if m.group().decode() in registered}
+    users = defaultdict(set)
+    for section in pe.sections:
+        if not section.Characteristics & 0x20000000:
+            continue
+        data = img[section.VirtualAddress:section.VirtualAddress + section.Misc_VirtualSize]
+        for m in re.finditer(LEA_RIP + rb"(....)", data, re.S):
+            at = section.VirtualAddress + m.start()
+            name = name_at.get(at + 7 + struct.unpack("<i", m.group(1))[0])
+            if name:
+                users[name].add(methods[starts[bisect.bisect_right(starts, at) - 1]])
+    return out, users
 
 
 def solve_names(tables, groups, stock_func, known, similarity):
@@ -392,10 +424,24 @@ def load_build(args):
         groups[group].append(real)
         stock_func[real] = func
     stock.find_hubs(stock_func.values())
-    known = wrapper_names(args.assembly, args.names, stock_func)
-    if args.profile:
-        known.update((registered, engine) for engine, registered in ALIAS.findall(Path(args.profile).read_text(encoding="utf-8")))
     registered = {n for names, _ in tables for n in names}
+    known, users = wrapper_names(args.assembly, args.names, stock_func, registered)
+    group_of = {real: group for group, reals in groups.items() for real in reals}
+    for names, _ in tables:
+        votes = Counter(group_of.get(known[n]) for n in names if n in known)
+        votes.pop(None, None)
+        reals = [real for group in votes for real in groups[group]]
+        for name in names:
+            if name in known or name not in users:
+                continue
+            taken = set(known.values())
+            # The name belongs to the one stock icall of its length that a method using it is the property of
+            picks = {real for real in reals if len(real) == len(name) and real not in taken
+                     and any(same_method(real, owner) for owner in users[name])}
+            if len(picks) == 1:
+                known[name] = player.inlined[name] = picks.pop()
+    if args.profile:
+        known.update((registered_name, engine) for engine, registered_name in ALIAS.findall(Path(args.profile).read_text(encoding="utf-8")))
     print(f"player {player.stamp:08X}: {len(tables)} tables, {len(registered)} entries, "
           f"{len(registered & set(known))} named by the game or by hand, stock registers {len(stock_func)}")
 
@@ -489,6 +535,7 @@ class Decompiled:
         called = Counter(c for root in set(roots) if root in self.entries for c in set(self.entries[root]["calls"]))
         self.hubs = {c for c, count in called.items() if count >= 6}
         self.flat = {}
+        self.numbers = {}
 
     def tokens(self, rva, depth=2, seen=None):
         """Structure and constants of a function with the helpers it calls written out after it"""
@@ -537,6 +584,16 @@ class Decompiled:
         grams.update(plain)
         return grams
 
+    def constants(self, rva):
+        """The numbers a function uses that are large enough to be field offsets"""
+        if rva not in self.numbers:
+            found = Counter()
+            for token in self.tokens(rva):
+                if token[0] == "n" and token[1:].isdigit() and 8 <= int(token[1:]) <= 0x8000:
+                    found[int(token[1:])] += 1
+            self.numbers[rva] = found
+        return self.numbers[rva]
+
     def arguments(self, rva, depth=0):
         """How many arguments the decompiler gave a function, read through a thunk to the function behind it"""
         entry = self.entries.get(rva)
@@ -578,12 +635,38 @@ def weighted_cosine(a, b, weight):
     return shared / math.sqrt(sum((v * weight[k]) ** 2 for k, v in a.items()) * sum((v * weight[k]) ** 2 for k, v in b.items()))
 
 
+def leftover(mine, theirs):
+    """The numbers only the client's function uses and the ones only the stock function uses, each in order"""
+    return sorted((mine - theirs).elements()), sorted((theirs - mine).elements())
+
+
+def fits(mine, theirs, shifts):
+    """Whether two functions use the same numbers once the client's shift of a class's fields is taken off"""
+    ours, stocks = leftover(mine, theirs)
+    return len(ours) == len(stocks) and all(a - b in shifts for a, b in zip(ours, stocks))
+
+
 def solve_decompiled(tables, groups, stock_func, known, client, stock):
     """Random name to (real name, evidence, scores), each candidate checked against the decompiled stock function"""
     group_of = {real: group for group, reals in groups.items() for real in reals}
     stock_shared = Counter(stock_func.values())
     claimed_elsewhere = set(known.values())
     out = {}
+    # How far the client moved the fields of a class, read off the entries that already have their name
+    entry_func = {n: f for names, funcs in tables for n, f in zip(names, funcs)}
+    seen_shifts, unmoved = defaultdict(Counter), Counter()
+    for n, real in known.items():
+        if n in entry_func and real in stock_func:
+            mine, theirs = client.constants(entry_func[n]), stock.constants(stock_func[real])
+            ours, stocks = leftover(mine, theirs)
+            if ours and len(ours) == len(stocks):
+                seen_shifts[real.split("::")[0]].update(a - b for a, b in zip(ours, stocks))
+            elif mine and mine == theirs:
+                unmoved[real.split("::")[0]] += 1
+    shifts = {cls: {d for d, count in seen.items() if count >= 2 and count >= 0.2 * sum(seen.values())}
+              for cls, seen in seen_shifts.items()}
+    # Classes whose named entries all use stock's own numbers, so the client left their fields where they were
+    still = {cls for cls, count in unmoved.items() if count >= 3 and not seen_shifts[cls]}
     for names, funcs in tables:
         votes = Counter(group_of.get(known[n]) for n in names if n in known)
         votes.pop(None, None)
@@ -636,6 +719,10 @@ def solve_decompiled(tables, groups, stock_func, known, client, stock):
             anchors = sorted((func_of[n], stock_func[real]) for n, real in assigned.items()
                              if real in stock_func and stock_shared[stock_func[real]] == 1 and shared[func_of[n]] == 1)
             keys = [a[0] for a in anchors]
+            named_at = sorted((func_of[n], real.split("::")[0]) for n, real in assigned.items())
+            named_keys = [f for f, _ in named_at]
+            numbers = Counter((len(n), client.arguments(func_of[n]), frozenset(client.constants(func_of[n]).items()))
+                              for n in names if n not in assigned)
 
             # A gap between two named neighbours holds the same icalls in the same order in both players.
             # It is only filled when the lengths of its names line up one for one
@@ -732,7 +819,32 @@ def solve_decompiled(tables, groups, stock_func, known, client, stock):
                         assign(name, paired, "same place among names of its length, argument counts agree",
                                {"structure": round(agreement(func, paired), 3), "arguments": takes, "peers": len(pool)})
                     else:
-                        continue
+                        mine = client.constants(func)
+                        if takes is None or not mine:
+                            continue
+                        # In a class the client left alone, the one entry with a name's exact numbers is that name
+                        exact = [r for r in by_length[length] if r not in taken and r not in claimed_elsewhere
+                                 and stock.arguments(stock_func[r]) == takes and stock.constants(stock_func[r]) == mine]
+                        if (len(exact) == 1 and exact[0].split("::")[0] in still
+                                and numbers[length, takes, frozenset(mine.items())] == 1):
+                            assign(name, exact[0], "the only entry with a name's exact numbers", {"arguments": takes})
+                            taken.add(exact[0])
+                            free_of_length[length] -= 1
+                            changed = True
+                            continue
+                        # The named entries on either side give the classes this one can belong to
+                        i = bisect.bisect_left(named_keys, func)
+                        if not 0 < i < len(named_at):
+                            continue
+                        classes = (named_at[i - 1][1], named_at[i][1])
+                        # The class alone is not enough. Static getters of several classes lie mixed together
+                        by_offset = [r for r in by_length[length]
+                                     if r not in taken and r not in claimed_elsewhere and r.split("::")[0] in classes
+                                     and stock.arguments(stock_func[r]) == takes and stock.constants(stock_func[r])
+                                     and fits(mine, stock.constants(stock_func[r]), shifts.get(r.split("::")[0], ()))]
+                        if len(by_offset) != 1:
+                            continue
+                        assign(name, by_offset[0], "its field offsets fit one name in the classes around it", {"arguments": takes})
                 taken.add(assigned[name])
                 free_of_length[length] -= 1
                 changed = True
@@ -777,7 +889,9 @@ def solve(args):
 
     solved = solver(known)
     print(f"solved {len(solved)} names: {dict(Counter(found[1] for found in solved.values()))}")
-    write_solved(args.output, player.stamp, ((found[0], n) for n, found in solved.items()))
+    print(f"the game's code gives {len(player.inlined)} more without a wrapper of their own")
+    pairs = [(found[0], n) for n, found in solved.items()] + [(real, n) for n, real in player.inlined.items()]
+    write_solved(args.output, player.stamp, pairs)
 
 
 def write_solved(path, stamp, pairs):
@@ -795,19 +909,52 @@ def write_solved(path, stamp, pairs):
 def merge(args):
     """Joins tables solved for one player, leaving out whatever they disagree on"""
     texts = [Path(path).read_text(encoding="utf-8") for path in args.solved]
-    stamps = {int(STAMP.search(text).group(1), 16) for text in texts}
+    trusted = [Path(path).read_text(encoding="utf-8") for path in args.trusted]
+    stamps = {int(STAMP.search(text).group(1), 16) for text in texts + trusted}
     if len(stamps) != 1:
         return f"the tables are for different players: {sorted(f'{stamp:08X}' for stamp in stamps)}"
+    # A name found by what the function does overrules one found by what its code looks like.
+    # Two trusted tables that disagree are both left out of it
+    said, said_names = defaultdict(set), defaultdict(set)
+    for text in trusted:
+        for real, name in ALIAS.findall(text):
+            said[real].add(name)
+            said_names[name].add(real)
+    sure = {}
+    for real, names in said.items():
+        if len(names) == 1 and len(said_names[next(iter(names))]) == 1:
+            sure[real] = next(iter(names))
+        else:
+            print(f"  left out, the trusted tables disagree on {real}")
+    sure_names = {name: real for real, name in sure.items()}
+    refused = {tuple(line.split("\t")) for line in Path(args.without).read_text(encoding="utf-8").splitlines()} if args.without else set()
     by_real, by_name, tables = defaultdict(set), defaultdict(set), Counter()
+    overruled = set()
     for text in texts:
         for real, name in ALIAS.findall(text):
+            if (real, name) in refused or sure.get(real, name) != name or sure_names.get(name, real) != real:
+                overruled.add((real, name))
+                continue
             by_real[real].add(name)
             by_name[name].add(real)
             tables[real] += 1
+    for real, name in sorted(overruled):
+        print(f"  overruled, {real} is not {name[:12]}")
+    for real, name in sure.items():
+        by_real[real].add(name)
+        by_name[name].add(real)
+        tables[real] += 1
     disputed = {real for real, names in by_real.items() if len(names) > 1}
     disputed |= {real for reals in by_name.values() if len(reals) > 1 for real in reals}
     for real in sorted(disputed):
         print(f"  left out, the tables disagree on {real}")
+    if args.profile:
+        # A name matched by hand stays in the hand table alone, where it is looked up first
+        by_hand = dict(ALIAS.findall(Path(args.profile).read_text(encoding="utf-8")))
+        for real in sorted(set(by_hand) & set(by_real)):
+            if by_real[real] != {by_hand[real]}:
+                print(f"  the hand table has another entry for {real}")
+            disputed.add(real)
     agreed = sum(1 for real, count in tables.items() if count > 1 and real not in disputed)
     print(f"{len(by_real)} names in all, {agreed} in more than one table, {len(disputed)} left out")
     write_solved(args.output, stamps.pop(), ((real, next(iter(names))) for real, names in by_real.items() if real not in disputed))
@@ -867,6 +1014,45 @@ def differ(args):
         print(f"  {line}")
     print(f"named {len(found)}: {dict(Counter(way for _, way in found.values()))}")
     write_solved(args.output, player.stamp, ((real, name) for name, (real, _) in found.items()))
+
+
+def carry(args):
+    """Names another build's table has and this one lacks, found by looking for the same function here"""
+    player, other = Player(args.player), Player(args.other_player)
+    solved = dict(ALIAS.findall(Path(args.solved).read_text(encoding="utf-8")))
+    other_solved = dict(ALIAS.findall(Path(args.other_solved).read_text(encoding="utf-8")))
+    tables, other_tables = player.tables(), other.tables()
+    func, other_func = dict(player.registrations()), dict(other.registrations())
+    player.find_hubs(func.values())
+    other.find_hubs(other_func.values())
+    names_at = defaultdict(list)
+    for name, f in func.items():
+        names_at[f].append(name)
+    tokens = {f: player.tokens(f) for f in names_at}
+    other_tokens = {f: other.tokens(f) for f in set(other_func.values())}
+    table_size = {name: len(names) for names, _ in other_tables for name in names}
+    used, found, checked, wrong = set(solved.values()), {}, 0, []
+    for real, other_name in sorted(other_solved.items()):
+        source = other_func[other_name]
+        want = other_tokens[source]
+        (best, f), (second, _) = ranked(want, tokens, candidates(tables, len(real), table_size[other_name]))
+        # A twin in the build the name comes from would land on the same function here
+        rival = ranked(want, other_tokens, candidates(other_tables, len(real), table_size[other_name]), skip=source)[0][0]
+        if not (best >= EXACT and second < EXACT and rival < EXACT):
+            continue
+        if real in solved:
+            checked += 1
+            if func[solved[real]] != f:
+                wrong.append(real)
+            continue
+        registered = sorted(n for n in names_at[f] if len(n) == len(real))
+        if registered and registered[0] not in used:
+            found[real] = registered[0]
+    print(f"{checked} names both tables have were found again, {len(wrong)} on another function")
+    for real in wrong:
+        print(f"  {real}")
+    print(f"carried {len(found)} names over")
+    write_solved(args.output, player.stamp, found.items())
 
 
 def verify(args):
@@ -1031,6 +1217,9 @@ def main():
     c.add_argument("--write", action="store_true")
     g = sub.add_parser("merge")
     g.add_argument("solved", nargs="+")
+    g.add_argument("--profile")
+    g.add_argument("--trusted", action="append", default=[], help="a table from icallprobe, whose names overrule the others")
+    g.add_argument("--without", help="the names icallprobe's audit found wrong")
     g.add_argument("-o", "--output", required=True)
     d = sub.add_parser("differ")
     d.add_argument("player")
@@ -1041,9 +1230,15 @@ def main():
     d.add_argument("--decompiled", nargs=2, metavar=("CLIENT", "STOCK"), required=True)
     d.add_argument("--results", required=True)
     d.add_argument("-o", "--output", required=True)
+    k = sub.add_parser("carry")
+    k.add_argument("player")
+    k.add_argument("solved")
+    k.add_argument("other_player")
+    k.add_argument("other_solved")
+    k.add_argument("-o", "--output", required=True)
     args = parser.parse_args()
     commands = {"save": save, "match": match, "solve": solve, "verify": verify, "names": write_names, "locate": locate,
-                "functions": functions, "merge": merge, "differ": differ}
+                "functions": functions, "merge": merge, "differ": differ, "carry": carry}
     sys.exit(commands[args.command](args))
 
 
