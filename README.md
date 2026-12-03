@@ -180,8 +180,8 @@ the random name out of the method's compiled wrapper in GameAssembly, and resolv
   unsaved open. An audit before that screen existed called the clipboard setter and replaced
   what was on the clipboard.
 - All of these are merged. The code rules agree on every name they share, and a name from
-  icallprobe overrules them. With the 2,589 the wrappers name and the 24 named by hand the loader
-  answers 8,005 of the 11,151 on 48982.
+  icallprobe overrules them. With the 2,589 the wrappers name and the 27 named by hand the loader
+  answers 8,008 of the 11,151 on 48982.
 - The stock player is the `win64_player_nondevelopment_il2cpp` one of Unity 6000.5.7f1, the
   version the client's player reports. It registers 11,151 names in 45 tables, and the client's
   tables match them in size except for ten more entries in the core table.

@@ -75,5 +75,8 @@ constexpr IcallAlias kIcallAliases[] = {
 	{"UnityEngine.AssetBundle::LoadFromMemoryAsync_Internal_Injected", "HiRAhPWtupcSMJ8QLdJ5MBNegEBl0QO80LxnYkXim8Ph6OuqCmQV1koh3aqCfk"},
 	{"UnityEngine.LineRenderer::get_numCapVertices_Injected", "Yl3Q2X0F7weOrDd51v7NKceyrVhKOwlHPDlaEBK55Ruf7RjKdYZD9"},
 	{"UnityEngine.LineRenderer::set_numCapVertices_Injected", "DjymETwYi7rQ8tn976d8OIKACBufiTHVP4Udn2RLFyOZVTicTE7k3"},
+	{"UnityEngine.SceneManagement.SceneManagerAPIInternal::GetNumScenesInBuildSettings", "s25giWidi3TEuDfCbVMbXiBweQe19imDby8EYZ98oEd1XvbI5Wn7pCwhYEcb2LsL8MFEHytmzcKkEfgg"},
+	{"UnityEngine.SceneManagement.SceneUtility::GetScenePathByBuildIndex_Injected", "fGwdx7vOwQBippUJnL8QpppYq1bd9oS58WbPXSz8pEsP0O2i04oWJFSkJsDGRPecyUN9ddEKJtj"},
+	{"UnityEngine.SceneManagement.SceneUtility::GetBuildIndexByScenePath_Injected", "deVmvB0fPRDF9Tlsnkpz9XBdy9OXPdpuRwoG8eMaSd8yvmyln87yjugds102dGXyiHyxGpqgqGF"},
 };
 } // namespace loader
