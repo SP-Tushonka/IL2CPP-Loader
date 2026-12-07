@@ -2902,6 +2902,38 @@
     "pop rbx",
     "ret"
    ]
+  },
+  "UnityEngine.Application::get_consoleLogPath_Injected": {
+   "rival": 0.826,
+   "table": 4064,
+   "tokens": [
+    "push rsi",
+    "sub rsp #40",
+    "mov rsi rcx",
+    "call {",
+    "mov rax [rip]",
+    "test rax rax",
+    "jne #A",
+    "lea rax [rip]",
+    "ret",
+    "}",
+    "mov rcx rax",
+    "test rax rax",
+    "je #A",
+    "mov rdx #-1",
+    "inc rdx",
+    "cmp [0] #0",
+    "jne #A",
+    "xor eax eax",
+    "test rdx rdx",
+    "jne #A",
+    "lea rcx [rip]",
+    "mov [8] eax",
+    "mov [0] rcx",
+    "add rsp #40",
+    "pop rsi",
+    "ret"
+   ]
   }
  }
 }

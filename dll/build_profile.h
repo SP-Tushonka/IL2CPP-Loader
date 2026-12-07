@@ -78,5 +78,6 @@ constexpr IcallAlias kIcallAliases[] = {
 	{"UnityEngine.SceneManagement.SceneManagerAPIInternal::GetNumScenesInBuildSettings", "s25giWidi3TEuDfCbVMbXiBweQe19imDby8EYZ98oEd1XvbI5Wn7pCwhYEcb2LsL8MFEHytmzcKkEfgg"},
 	{"UnityEngine.SceneManagement.SceneUtility::GetScenePathByBuildIndex_Injected", "fGwdx7vOwQBippUJnL8QpppYq1bd9oS58WbPXSz8pEsP0O2i04oWJFSkJsDGRPecyUN9ddEKJtj"},
 	{"UnityEngine.SceneManagement.SceneUtility::GetBuildIndexByScenePath_Injected", "deVmvB0fPRDF9Tlsnkpz9XBdy9OXPdpuRwoG8eMaSd8yvmyln87yjugds102dGXyiHyxGpqgqGF"},
+	{"UnityEngine.Application::get_consoleLogPath_Injected", "hIx4slv5s9kGYPY0smS41jMfr7JNRgQLcgQ2bQzuaUALLcTQtqgk"},
 };
 } // namespace loader
