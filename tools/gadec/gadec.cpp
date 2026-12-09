@@ -11,15 +11,22 @@
 // Nothing here is tied to a build. The patcher is found through the two section name strings it
 // takes, and Unity's memory manager, which is null in a process that never started the engine, is
 // given a stand in reached through the global the "Overloaded New" wrapper loads.
+//
+// The code patches in patches.h are applied to the decrypted image before it is written, and each
+// one checks the code around its site first, so a build whose code moved fails instead of breaking.
 #include <windows.h>
 
 #include <process.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
+#include <fstream>
 #include <string>
 #include <vector>
 #include <filesystem>
+
+#include "patches.h"
 
 namespace {
 
@@ -368,6 +375,290 @@ size_t unrelocate(std::vector<uint8_t>& file, const Image& mapped, uint64_t delt
 	return fixed;
 }
 
+struct MethodRow {
+	DWORD rva;
+	std::string type, method, params;
+};
+
+// idanames writes methods.tsv as a header and then one "rva, type, method, params, virtual" row per method, tab
+// separated. A folded body shows up as several rows with one rva.
+bool read_methods(const std::wstring& path, std::vector<MethodRow>& out) {
+	std::ifstream in{std::filesystem::path(path)};
+	if (!in)
+		return false;
+
+	std::string line;
+	std::getline(in, line);
+	while (std::getline(in, line)) {
+		if (!line.empty() && line.back() == '\r')
+			line.pop_back();
+		std::vector<std::string> fields;
+		for (size_t at = 0;;) {
+			const size_t tab = line.find('\t', at);
+			fields.push_back(line.substr(at, tab == std::string::npos ? std::string::npos : tab - at));
+			if (tab == std::string::npos)
+				break;
+			at = tab + 1;
+		}
+		if (fields.size() >= 4)
+			out.push_back({(DWORD)strtoul(fields[0].c_str(), nullptr, 16), fields[1], fields[2], fields[3]});
+	}
+	return true;
+}
+
+// -1 stands for a ?? byte. False when the text is not hex pairs.
+bool parse_pattern(const char* text, std::vector<int>& out) {
+	out.clear();
+	for (const char* c = text; *c;) {
+		if (*c == ' ') {
+			++c;
+			continue;
+		}
+		if (c[0] == '?' && c[1] == '?')
+			out.push_back(-1);
+		else if (isxdigit((unsigned char)c[0]) && isxdigit((unsigned char)c[1]))
+			out.push_back((int)strtol(std::string(c, 2).c_str(), nullptr, 16));
+		else
+			return false;
+		c += 2;
+	}
+	return true;
+}
+
+bool matches(const std::vector<uint8_t>& file, int64_t at, const std::vector<int>& pattern) {
+	if (at < 0 || at + (int64_t)pattern.size() > (int64_t)file.size())
+		return false;
+	for (size_t i = 0; i < pattern.size(); ++i)
+		if (pattern[i] >= 0 && file[at + i] != pattern[i])
+			return false;
+	return true;
+}
+
+std::string hex(uint64_t value) {
+	char buf[24];
+	snprintf(buf, sizeof buf, "%llX", (unsigned long long)value);
+	return buf;
+}
+
+std::string hex_bytes(const std::vector<uint8_t>& file, int64_t at, size_t count) {
+	std::string out;
+	for (size_t i = 0; i < count && at >= 0 && at + (int64_t)i < (int64_t)file.size(); ++i) {
+		char buf[4];
+		snprintf(buf, sizeof buf, i ? " %02X" : "%02X", file[at + i]);
+		out += buf;
+	}
+	return out;
+}
+
+int64_t raw_offset(const Image& file_img, DWORD rva) {
+	IMAGE_SECTION_HEADER* s = section_holding(file_img, rva);
+	if (!s || rva - s->VirtualAddress >= s->SizeOfRawData)
+		return -1;
+	return (int64_t)s->PointerToRawData + (rva - s->VirtualAddress);
+}
+
+// End of the function that starts at rva, from the exception directory, which is sorted by address. 0 when
+// no unwind entry starts there.
+DWORD function_end(const std::vector<uint8_t>& file, const Image& file_img, DWORD rva) {
+	const IMAGE_DATA_DIRECTORY& dir =
+	    file_img.nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXCEPTION];
+	const int64_t at = raw_offset(file_img, dir.VirtualAddress);
+	if (at < 0 || at + dir.Size > (int64_t)file.size())
+		return 0;
+
+	const auto* table = (const RUNTIME_FUNCTION*)(file.data() + at);
+	const size_t count = dir.Size / sizeof(RUNTIME_FUNCTION);
+	size_t lo = 0, hi = count;
+	while (lo < hi) {
+		const size_t mid = (lo + hi) / 2;
+		if (table[mid].BeginAddress < rva)
+			lo = mid + 1;
+		else
+			hi = mid;
+	}
+	return lo < count && table[lo].BeginAddress == rva ? table[lo].EndAddress : 0;
+}
+
+enum class PatchState { Missing, Ambiguous, Mismatch, Pending, Applied };
+
+struct PatchCheck {
+	PatchState state = PatchState::Missing;
+	DWORD site = 0;
+	int64_t offset = -1;
+	std::string detail;
+	std::vector<uint8_t> bytes;
+};
+
+struct TargetSlot {
+	size_t at;
+	size_t target;
+};
+
+// Like parse_pattern, except a {n} stands for the four rel32 bytes of target n, left as -1 until resolved
+bool parse_replacement(const char* text, std::vector<int>& out, std::vector<TargetSlot>& slots) {
+	out.clear();
+	slots.clear();
+	for (const char* c = text; *c;) {
+		if (*c == ' ') {
+			++c;
+		} else if (*c == '{') {
+			char* end = nullptr;
+			const unsigned long target = strtoul(c + 1, &end, 10);
+			if (end == c + 1 || *end != '}')
+				return false;
+			slots.push_back({out.size(), target});
+			out.insert(out.end(), 4, -1);
+			c = end + 1;
+		} else if (isxdigit((unsigned char)c[0]) && isxdigit((unsigned char)c[1])) {
+			out.push_back((int)strtol(std::string(c, 2).c_str(), nullptr, 16));
+			c += 2;
+		} else {
+			return false;
+		}
+	}
+	return true;
+}
+
+std::vector<DWORD> bodies_of(const std::vector<MethodRow>& methods, const char* type, const char* method,
+                             const char* params) {
+	std::vector<DWORD> bodies;
+	for (const MethodRow& row : methods)
+		if (row.type == type && row.method == method && row.params == params)
+			bodies.push_back(row.rva);
+	return bodies;
+}
+
+PatchCheck check_patch(const std::vector<uint8_t>& file, const Image& file_img, const CodePatch& patch,
+                       const std::vector<MethodRow>& methods) {
+	PatchCheck check;
+	check.state = PatchState::Mismatch;
+	std::vector<int> anchor, original, replacement;
+	std::vector<TargetSlot> slots;
+	if (!parse_pattern(patch.anchor, anchor) || !parse_pattern(patch.original, original) ||
+	    !parse_replacement(patch.replacement, replacement, slots) || anchor.empty() ||
+	    original.size() != replacement.size() ||
+	    std::any_of(slots.begin(), slots.end(), [&](const TargetSlot& slot) { return slot.target >= patch.targets.size(); })) {
+		check.detail = "the patch's own byte patterns are malformed, differ in length or name a missing target";
+		return check;
+	}
+
+	const std::string signature = std::string(patch.type) + "." + patch.method + "(" + patch.params + ")";
+	const std::vector<DWORD> bodies = bodies_of(methods, patch.type, patch.method, patch.params);
+	if (bodies.size() != 1) {
+		check.state = bodies.empty() ? PatchState::Missing : PatchState::Ambiguous;
+		check.detail = signature + (bodies.empty() ? " is not in methods.tsv" : " has several bodies in methods.tsv");
+		return check;
+	}
+
+	const DWORD body = bodies[0];
+	const int64_t body_offset = raw_offset(file_img, body);
+	const DWORD body_end = function_end(file, file_img, body);
+	const std::string head = signature + " at rva 0x" + hex(body) + " starts " + hex_bytes(file, body_offset, 32);
+	const auto sharers = std::count_if(methods.begin(), methods.end(), [&](const MethodRow& row) { return row.rva == body; });
+	if (sharers > 1) {
+		check.detail = head + ", and its body is shared by " + std::to_string(sharers) + " methods that would all change";
+		return check;
+	}
+	if (body_offset < 0 || body_end == 0) {
+		check.detail = head + ", and no unwind entry starts there";
+		return check;
+	}
+
+	// An applied patch replaced part of the anchor when the two overlap
+	std::vector<int> applied_anchor = anchor;
+	for (size_t i = 0; i < replacement.size(); ++i) {
+		const int64_t at = (int64_t)patch.site + (int64_t)i;
+		if (at >= 0 && at < (int64_t)applied_anchor.size())
+			applied_anchor[at] = replacement[i];
+	}
+
+	int found = 0;
+	for (int64_t at = body_offset; at + (int64_t)anchor.size() <= body_offset + (body_end - body); ++at)
+		if (matches(file, at, anchor) || matches(file, at, applied_anchor))
+			if (++found == 1) {
+				check.offset = at + patch.site;
+				check.site = body + (DWORD)(at - body_offset) + patch.site;
+			}
+
+	if (found != 1) {
+		check.state = found ? PatchState::Ambiguous : PatchState::Missing;
+		check.detail = head + ", and the anchor matches " + std::to_string(found) + " times in it";
+		return check;
+	}
+	if (check.site < body || check.site + replacement.size() > body_end) {
+		check.detail = head + ", and the patched bytes would run past the method";
+		return check;
+	}
+
+	std::vector<int> written = replacement;
+	for (const TargetSlot& slot : slots) {
+		const PatchTarget& target = patch.targets[slot.target];
+		const std::vector<DWORD> found_target = bodies_of(methods, target.type, target.method, target.params);
+		if (found_target.size() != 1) {
+			check.detail = head + ", and the target " + target.type + "." + target.method + "(" + target.params +
+			               ") has " + std::to_string(found_target.size()) + " rows in methods.tsv instead of one";
+			return check;
+		}
+		const int32_t rel = (int32_t)((int64_t)found_target[0] - ((int64_t)check.site + (int64_t)slot.at + 4));
+		for (int i = 0; i < 4; ++i)
+			written[slot.at + i] = (rel >> (8 * i)) & 0xFF;
+	}
+	check.bytes.assign(written.begin(), written.end());
+
+	const bool applied = matches(file, check.offset, written);
+	if (!applied && !matches(file, check.offset, original)) {
+		check.detail = head + ", and the site at rva 0x" + hex(check.site) + " holds " +
+		               hex_bytes(file, check.offset, original.size()) + " instead of " + patch.original;
+		return check;
+	}
+
+	for (const PatchExpect& expect : patch.expects) {
+		std::vector<int> bytes;
+		if (!parse_pattern(expect.bytes, bytes) || !matches(file, check.offset + expect.offset, bytes)) {
+			check.detail = head + ", and a check failed, " + expect.what + ". site+0x" + hex(expect.offset) +
+			               " holds " + hex_bytes(file, check.offset + expect.offset, bytes.size());
+			return check;
+		}
+	}
+
+	check.state = applied ? PatchState::Applied : PatchState::Pending;
+	return check;
+}
+
+// Checks every patch that is not skipped and writes the pending ones when apply is set. False when any
+// patch does not fit the image.
+bool run_patches(std::vector<uint8_t>& file, bool apply, const std::vector<MethodRow>& methods,
+                 const std::vector<std::string>& skipped) {
+	Image file_img;
+	if (!open_image(file.data(), file_img)) {
+		fwprintf(stderr, L"not a PE64 image\n");
+		return false;
+	}
+
+	bool ok = true;
+	for (const CodePatch* patch : kPatches) {
+		if (std::find(skipped.begin(), skipped.end(), patch->name) != skipped.end()) {
+			wprintf(L"patch   %hs skipped\n", patch->name);
+			continue;
+		}
+
+		const PatchCheck check = check_patch(file, file_img, *patch, methods);
+		const std::string where = "at rva 0x" + hex(check.site) + " in " + patch->type + "." + patch->method;
+		if (check.state == PatchState::Pending && apply) {
+			std::copy(check.bytes.begin(), check.bytes.end(), file.begin() + check.offset);
+			wprintf(L"patch   %hs %hs, applied\n", patch->name, where.c_str());
+		} else if (check.state == PatchState::Pending) {
+			wprintf(L"patch   %hs %hs, fits and is not applied\n", patch->name, where.c_str());
+		} else if (check.state == PatchState::Applied) {
+			wprintf(L"patch   %hs %hs, already applied\n", patch->name, where.c_str());
+		} else {
+			fwprintf(stderr, L"patch   %hs does not fit this image, %hs\n", patch->name, check.detail.c_str());
+			ok = false;
+		}
+	}
+	return ok;
+}
+
 void* g_fault_at = nullptr;
 uint64_t g_trace[24] = {};
 int g_trace_count = 0;
@@ -415,8 +706,33 @@ std::wstring beside_self(const wchar_t* self, const wchar_t* leaf) {
 	return cut == std::wstring::npos ? std::wstring(leaf) : dir.substr(0, cut + 1) + leaf;
 }
 
+// The release ships the difference against the client's own file rather than the file itself.
+bool make_delta(const wchar_t* self, const std::wstring& hdiffz, const std::wstring& stock,
+                const std::wstring& target, const std::wstring& delta_path) {
+	const std::wstring tool = hdiffz.empty() ? beside_self(self, L"hdiffz.exe") : hdiffz;
+	const std::wstring a = quote_arg(tool), b = quote_arg(stock), c = quote_arg(target), d = quote_arg(delta_path);
+	const int rc = (int)_wspawnl(_P_WAIT, tool.c_str(), a.c_str(), L"-s-64", L"-c-zstd-21-24", L"-d", L"-f",
+	                             b.c_str(), c.c_str(), d.c_str(), nullptr);
+	if (rc != 0) {
+		fwprintf(stderr, L"hdiffz failed (%d) using %s\n", rc, tool.c_str());
+		return false;
+	}
+	wprintf(L"output  %s (launcher delta, shipped file to decrypted)\n", delta_path.c_str());
+	return true;
+}
+
+constexpr const wchar_t* kUsage =
+    L"usage: gadec <game dir> [-o out.dll] [-d out.delta] [--hdiffz path] [patch options]\n"
+    L"       gadec --patch <decrypted.dll> -o out.dll [-d out.delta --stock <shipped GameAssembly.dll>] "
+    L"[patch options]\n"
+    L"       gadec --verify <decrypted.dll> [patch options]\n"
+    L"       gadec --list-patches\n"
+    L"patch options: --methods ida-<build>\\methods.tsv [--skip-patch <name>]... [--no-patches]\n";
+
 int wmain(int argc, wchar_t** argv) {
-	std::wstring dir, out, delta_path, hdiffz;
+	std::wstring dir, out, delta_path, hdiffz, methods_path, patch_path, verify_path, stock_path;
+	std::vector<std::string> skipped;
+	bool patches = true, list = false;
 	for (int i = 1; i < argc; ++i) {
 		if (!wcscmp(argv[i], L"-o") && i + 1 < argc)
 			out = argv[++i];
@@ -424,15 +740,83 @@ int wmain(int argc, wchar_t** argv) {
 			delta_path = argv[++i];
 		else if (!wcscmp(argv[i], L"--hdiffz") && i + 1 < argc)
 			hdiffz = argv[++i];
+		else if (!wcscmp(argv[i], L"--methods") && i + 1 < argc)
+			methods_path = argv[++i];
+		else if (!wcscmp(argv[i], L"--skip-patch") && i + 1 < argc) {
+			std::string name;
+			for (const wchar_t* c = argv[++i]; *c; ++c)
+				name += (char)*c;
+			skipped.push_back(name);
+		} else if (!wcscmp(argv[i], L"--no-patches"))
+			patches = false;
+		else if (!wcscmp(argv[i], L"--patch") && i + 1 < argc)
+			patch_path = argv[++i];
+		else if (!wcscmp(argv[i], L"--verify") && i + 1 < argc)
+			verify_path = argv[++i];
+		else if (!wcscmp(argv[i], L"--stock") && i + 1 < argc)
+			stock_path = argv[++i];
+		else if (!wcscmp(argv[i], L"--list-patches"))
+			list = true;
 		else if (argv[i][0] != L'-')
 			dir = argv[i];
 	}
-	if (dir.empty()) {
-		fwprintf(stderr, L"usage: gadec <game dir> [-o out.dll] [-d out.delta] [--hdiffz path]\n");
-		return 2;
-	}
 	setvbuf(stdout, nullptr, _IONBF, 0);
 	setvbuf(stderr, nullptr, _IONBF, 0);
+
+	if (list) {
+		for (const CodePatch* patch : kPatches)
+			wprintf(L"%hs in %hs.%hs(%hs)\n", patch->name, patch->type, patch->method, patch->params);
+		return 0;
+	}
+
+	std::vector<MethodRow> methods;
+	if (!methods_path.empty() && !read_methods(methods_path, methods)) {
+		fwprintf(stderr, L"cannot read %s\n", methods_path.c_str());
+		return 1;
+	}
+	if (!patches)
+		for (const CodePatch* patch : kPatches)
+			skipped.emplace_back(patch->name);
+
+	if (!patch_path.empty() || !verify_path.empty()) {
+		const std::wstring image = patch_path.empty() ? verify_path : patch_path;
+		const bool apply = !patch_path.empty();
+		if (methods_path.empty()) {
+			fwprintf(stderr, L"code patches are found through idanames' methods.tsv, pass --methods\n%s", kUsage);
+			return 2;
+		}
+		if (apply && out.empty()) {
+			fwprintf(stderr, L"--patch needs -o\n%s", kUsage);
+			return 2;
+		}
+		if (apply && !delta_path.empty() && stock_path.empty()) {
+			fwprintf(stderr, L"-d with --patch needs --stock, the shipped GameAssembly.dll\n%s", kUsage);
+			return 2;
+		}
+
+		std::vector<uint8_t> file;
+		if (!read_file(image, file)) {
+			fwprintf(stderr, L"cannot read %s\n", image.c_str());
+			return 1;
+		}
+		wprintf(L"input   %s (%zu bytes)\n", image.c_str(), file.size());
+		if (!run_patches(file, apply, methods, skipped))
+			return 1;
+		if (!apply)
+			return 0;
+
+		if (!write_file(out, file)) {
+			fwprintf(stderr, L"cannot write %s\n", out.c_str());
+			return 1;
+		}
+		wprintf(L"output  %s (%zu bytes)\n", out.c_str(), file.size());
+		return delta_path.empty() || make_delta(argv[0], hdiffz, stock_path, out, delta_path) ? 0 : 1;
+	}
+
+	if (dir.empty()) {
+		fwprintf(stderr, L"%s", kUsage);
+		return 2;
+	}
 
 	while (!dir.empty() && (dir.back() == L'\\' || dir.back() == L'/'))
 		dir.pop_back();
@@ -559,25 +943,20 @@ int wmain(int argc, wchar_t** argv) {
 	const size_t fixed = unrelocate(file, ga_img, delta);
 	wprintf(L"rebase  delta 0x%llX, %zu relocations biased back\n", (unsigned long long)delta, fixed);
 
+	// A port has no methods.tsv until idanames runs on this output, so the patches then come later through --patch
+	if (methods_path.empty()) {
+		wprintf(L"patch   skipped, apply the code patches with --patch and --methods once idanames has run\n");
+	} else if (!run_patches(file, true, methods, skipped)) {
+		fwprintf(stderr, L"update the patch for this build, see tools\\gadec\\README.md, or leave it out with "
+		                 L"--skip-patch <name>\n");
+		return 1;
+	}
+
 	if (!write_file(out, file)) {
 		fwprintf(stderr, L"cannot write %s\n", out.c_str());
 		return 1;
 	}
 	wprintf(L"output  %s (%zu bytes, %zu bytes of code decrypted)\n", out.c_str(), file.size(), copied);
 
-	// The release ships the difference against the client's own file rather than the file itself.
-	if (!delta_path.empty()) {
-		const std::wstring tool = hdiffz.empty() ? beside_self(argv[0], L"hdiffz.exe") : hdiffz;
-		const std::wstring stock = dir + L"\\GameAssembly.dll";
-		const std::wstring a = quote_arg(tool), b = quote_arg(stock), c = quote_arg(out),
-		                   d = quote_arg(delta_path);
-		const int rc = (int)_wspawnl(_P_WAIT, tool.c_str(), a.c_str(), L"-s-64", L"-c-zstd-21-24",
-		                             L"-d", b.c_str(), c.c_str(), d.c_str(), nullptr);
-		if (rc != 0) {
-			fwprintf(stderr, L"hdiffz failed (%d) using %s\n", rc, tool.c_str());
-			return 1;
-		}
-		wprintf(L"output  %s (launcher delta, shipped file to decrypted)\n", delta_path.c_str());
-	}
-	return 0;
+	return delta_path.empty() || make_delta(argv[0], hdiffz, dir + L"\\GameAssembly.dll", out, delta_path) ? 0 : 1;
 }

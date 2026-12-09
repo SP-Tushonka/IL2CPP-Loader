@@ -4,11 +4,18 @@ Writes a plaintext copy of `GameAssembly.dll` for IDA, Cpp2IL and `metadec`. Wor
 2026-11-24 against EFT `1.3.5.0.48914`, Unity `6000.5.7f1`.
 
 ```
-build\gadec.exe <game dir> [-o out.dll]
+build\gadec.exe <game dir> [-o out.dll] [-d out.delta] [patch options]
+build\gadec.exe --patch <decrypted.dll> -o out.dll [-d out.delta --stock <shipped GameAssembly.dll>]
+build\gadec.exe --verify <decrypted.dll> [patch options]
+build\gadec.exe --list-patches
+
+patch options: --methods ida-<build>\methods.tsv [--skip-patch <name>]... [--no-patches]
 ```
 
 Default output is `<game dir>\GameAssembly.decrypted.dll`. The input is never modified and no game
-code runs, the tool only loads two DLLs and calls one PE-walking routine.
+code runs, the tool only loads two DLLs and calls one PE-walking routine. With `--methods` the code
+patches below are applied to the output before it is written. Without it the output is the plain
+decrypted image, which is what a port has before idanames runs.
 
 ## What 1.3.5 changed
 
@@ -51,3 +58,67 @@ and free `+0x151CD00`, all printed on every run.
 read as a `DllMain` prologue (`48 89 5C 24 08 ...`) and the TLS callback should start with a reason
 check (`83 FA 02 ...`). A failed call prints the `PeFormat` code the routine threw, 51 for a missing
 section, 60 or 61 for the marker and 62 for the table size, plus the stack it faulted on.
+
+## Code patches
+
+Players get GameAssembly through the launcher delta, so a change made here costs nothing at run time
+and needs no plugin. These replace module patches that only skipped a method or returned a constant.
+Anything that calls managed code, reads config or has to be switched off by a mod stays a Harmony patch.
+
+Each patch is one header in `patches\`, listed in `kPatches` in `patches.h`. It names its method the way
+idanames writes it to `methods.tsv` (type, method and parameter list, so an overload is exact), an
+anchor, the site's offset from the anchor, the original and replacement bytes, and expected bytes at
+offsets from the site. Byte strings use `??` for call and RIP displacements, which move between builds.
+Nothing is written unless all of these hold:
+
+- the method has exactly one row in `methods.tsv`, and no other method shares its body,
+- the anchor matches exactly once inside that method's body, before or after patching,
+- the patched bytes stay inside the body, whose end comes from `.pdata`,
+- the site holds the original bytes, or already holds the replacement,
+- every expected byte run is in place.
+
+A failed patch stops the run and prints the method's rva and its first 32 bytes. `--skip-patch <name>`
+leaves one out and `--no-patches` writes the plain image. `--verify` runs the checks on an existing
+image without writing and reports each patch as fitting, already applied or not fitting. `--patch`
+applies them to an existing decrypted image, and with `-d` and `--stock` also writes the launcher delta.
+
+| patch | method | what it does |
+|---|---|---|
+| `invincible-balaclava` | `Player.ProceedDamageThroughArmor` | Jumps over the loop that looks for the dev balaclava on every hit, so wearing it no longer clears the damage. |
+| `drive-type` | `SystemInfoExtension.GetDriveType()` | Returns `EDriveType.Unknown` (0) for BSG's telemetry. |
+| `swap-drive-type` | `SystemInfoExtension.GetSwapDriveType()` | Same for the swap file. |
+| `hw-info` | `HWEcho.GetMetrics()` | Returns a pair of null strings through the caller's buffer in rcx. |
+| `load-metrics` | `ClientBackendSession.SendLoadMetrics` | Returns without posting loading times. |
+| `send-metrics` | `ClientBackendSession.SendMetrics` | Jumps to `Task.get_CompletedTask`, so callers still get a finished task. |
+| `send-metrics-json` | `ClientBackendSession.SendMetricsJson` | Same. |
+| `websocket-certificate` | `MobileTlsContext.ValidateCertificate` | Returns true, so the websocket accepts the server's own certificate. |
+| `unitytls-verify` | `UnityTlsContext.VerifyCallback`, the instance overload | Returns `UNITYTLS_X509VERIFY_SUCCESS` (0) for the same reason. |
+| `anticheat` | `AnticheatValidationOperation.RunValidation` | Calls `set_Succeed(true)` and jumps to `Task.get_CompletedTask` instead of starting BattlEye. |
+| `ensure-consistency` | `ConsistencyController.EnsureConsistency`, the void overload | Returns without checking a file against BSG's manifest. |
+| `ensure-availability` | `ConsistencyController.EnsureAvailability` | Same. |
+| `ensure-size` | `ConsistencyController.EnsureSize` | Same. |
+| `ensure-checksum` | `ConsistencyController.EnsureChecksum` | Same. |
+
+A replacement can call or jump to another method. Each `{n}` in it is the rel32 to `targets[n]`, worked
+out from `methods.tsv` when the patch is applied, so those patches need no change when code moves. A
+target may share its body with other methods, only the patched method's own body must be its own.
+
+All fourteen were written against 48982 and fit 48914 unchanged at its own addresses, so a point
+revision that only moves code needs nothing.
+
+### Checking and redoing a patch for a new build
+
+1. Once idanames has written `ida-<build>\methods.tsv`, run
+   `gadec --verify build\GameAssembly.decrypted.dll --methods ida-<build>\methods.tsv`. Every patch
+   has to say `fits` or `already applied`.
+2. A method that is not in `methods.tsv` was renamed, inlined or removed. Find it in the previous
+   build's `methods.tsv` by its patch, then search the new one by the old method or parameter names,
+   and decide from the client code whether the patch is still needed.
+3. When the anchor, site or a check no longer matches, take the rva the failure prints and read the
+   method, either with Cpp2ILXDX `--output-as isil --target-type <type>` or by disassembling the body
+   from the decrypted image. Compare it with the previous build the same way.
+4. An entry patch keeps its replacement and only needs the new prologue as `anchor` and `original`,
+   with `??` over displacements and the replaced length cut on an instruction boundary of at least 14
+   bytes, so a Harmony detour on the method still decodes it. A patch inside a method also needs its
+   jump distance and expected offsets recounted from the new body.
+5. Run `--verify` again, then a game launch, then the step in the main README that applies the patches.
