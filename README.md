@@ -378,7 +378,8 @@ below, and `loader\build\<build>\` holds that build's outputs. Move the loose fi
 `loader\build` into such a folder before starting, or the new run overwrites them.
 
 1. `gadec <DEV> -o build\GameAssembly.decrypted.dll -d build\GameAssembly.dll.delta`. About 25 s.
-   It has needed no change per build so far.
+   The decryption has needed no change per build so far. This writes the plain image and delta, the
+   code patches are applied in step 11 once idanames has named the methods.
 2. `sitescan` against a directory holding the **decrypted** GameAssembly plus the client's
    `UnityPlayer.dll`. Against the shipped client it prints the Unity sites and then
    `the metadata sites were not recovered`, because the code it scans for is still enciphered.
@@ -420,6 +421,11 @@ below, and `loader\build\<build>\` holds that build's outputs. Move the loose fi
     -o ida-<build>\names.tsv -m ida-<build>\methods.tsv`. Roughly a minute. This is also the real
     test of the metadata: a wrong header or field order gives nonsense names rather than
     `TarkovApplication` and friends. 48982 gave 211,635 named bodies of 213,984 methods.
+    Then apply the code patches with `gadec --patch build\GameAssembly.decrypted.dll -o
+    build\GameAssembly.decrypted.dll --methods ida-<build>\methods.tsv -d build\GameAssembly.dll.delta
+    --stock <DEV>\GameAssembly.dll.orig` and run `install.bat <DEV>` again. Every patch has to report
+    `applied`. One that does not fit prints its method's rva and first bytes, and
+    `tools\gadec\README.md` under **Checking and redoing a patch** says how to bring it to the new build.
 12. The solved icall table, which needs the `names.tsv` of step 11. The proxy leaves a table made
     for another player out, so the old one does no harm until this is done. Copy the previous
     `dll\icall_solved.h` to `build\<previous build>\` first, then:
@@ -483,7 +489,8 @@ below, and `loader\build\<build>\` holds that build's outputs. Move the loose fi
 15. Bump `compatibleTarkovVersion` in the server's `configs/core.json`. Nothing else in the server
     carries the build number.
 16. Copy `build\global-metadata.dat.delta` and `build\GameAssembly.dll.delta` into the Launcher
-    repo under `SPTushonka.Core\SPT_Data\Launcher\Patches\SPT-core\`, on the branch that ships.
+    repo under `SPTushonka.Core\SPT_Data\Launcher\Patches\SPT-core\`, on the branch that ships. The
+    GameAssembly delta must be the one step 11 wrote, because the modules rely on its code patches.
 17. Commit the port here. Releases tag this repo with the release tag, and the release workflow
     checks that the profile names the server's client version.
 
