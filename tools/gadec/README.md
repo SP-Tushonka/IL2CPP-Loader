@@ -84,7 +84,9 @@ applies them to an existing decrypted image, and with `-d` and `--stock` also wr
 
 | patch | method | what it does |
 |---|---|---|
-| `invincible-balaclava` | `Player.ProceedDamageThroughArmor` | Jumps over the loop that looks for the dev balaclava on every hit, so wearing it no longer clears the damage. |
+| `invincible-balaclava` | `Player.ProceedDamageThroughArmor` | Keeps the dev balaclava working but drops the cost of looking for it. The original built a `MongoID` from the mask's id string once per worn armor piece, two string allocations and two hex parses each time. A fixed id has a fixed timestamp and counter, so the replacement compares those two fields against immediates. |
+| `balaclava-spawn` | `LocalPlayer.<Create>d__0.MoveNext` | Jumps over the loop that looks for the dev balaclava in the equipment of a spawning player. A match logged an empty error and froze the game in a jump to itself. |
+| `balaclava-client-spawn` | `ClientPlayer.<OnDeserializeInitialState>d__168.MoveNext` | The same check for client players. |
 | `drive-type` | `SystemInfoExtension.GetDriveType()` | Returns `EDriveType.Unknown` (0) for BSG's telemetry. |
 | `swap-drive-type` | `SystemInfoExtension.GetSwapDriveType()` | Same for the swap file. |
 | `hw-info` | `HWEcho.GetMetrics()` | Returns a pair of null strings through the caller's buffer in rcx. |
@@ -103,8 +105,10 @@ A replacement can call or jump to another method. Each `{n}` in it is the rel32 
 out from `methods.tsv` when the patch is applied, so those patches need no change when code moves. A
 target may share its body with other methods, only the patched method's own body must be its own.
 
-All fourteen were written against 48982 and fit 48914 unchanged at its own addresses, so a point
-revision that only moves code needs nothing.
+All sixteen were written against 48982 and fit 48914 unchanged at its own addresses, so a point
+revision that only moves code needs nothing. The spawn checks match the mask by its name key rather than
+through `ItemTemplateIds`, so a search for that field does not find them. Search the client for the
+string `58ac60eb86f77401897560ff Name` as well when checking a new build.
 
 ### Checking and redoing a patch for a new build
 

@@ -38,6 +38,7 @@ struct CodePatch {
 };
 
 #include "patches/anticheat.h"
+#include "patches/balaclava_spawn.h"
 #include "patches/files_checker.h"
 #include "patches/hw_info.h"
 #include "patches/invincible_balaclava.h"
@@ -47,6 +48,8 @@ struct CodePatch {
 
 inline const CodePatch* const kPatches[] = {
 	&kInvincibleBalaclava,
+	&kBalaclavaSpawn,
+	&kBalaclavaClientSpawn,
 	&kDriveType,
 	&kSwapDriveType,
 	&kHwInfo,
