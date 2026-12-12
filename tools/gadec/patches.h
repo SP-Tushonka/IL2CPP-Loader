@@ -37,6 +37,7 @@ struct CodePatch {
 	std::vector<PatchTarget> targets;
 };
 
+#include "patches/airdrop.h"
 #include "patches/anticheat.h"
 #include "patches/balaclava_spawn.h"
 #include "patches/files_checker.h"
@@ -63,4 +64,5 @@ inline const CodePatch* const kPatches[] = {
 	&kEnsureAvailability,
 	&kEnsureSize,
 	&kEnsureChecksum,
+	&kAirdropVelocity,
 };

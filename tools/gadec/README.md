@@ -100,6 +100,7 @@ applies them to an existing decrypted image, and with `-d` and `--stock` also wr
 | `ensure-availability` | `ConsistencyController.EnsureAvailability` | Same. |
 | `ensure-size` | `ConsistencyController.EnsureSize` | Same. |
 | `ensure-checksum` | `ConsistencyController.EnsureChecksum` | Same. |
+| `airdrop-velocity` | `ServerAirDrop.ManualUpdate` | Skips the engine call that zeroes the crate's velocity every tick. The crate's body is kinematic, so each call made Unity log "Setting linear velocity of a kinematic body is not supported". |
 
 A replacement can call or jump to another method. Each `{n}` in it is the rel32 to `targets[n]`, worked
 out from `methods.tsv` when the patch is applied, so those patches need no change when code moves. A
