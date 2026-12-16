@@ -15,6 +15,9 @@ constexpr uint32_t kUnityTimeDateStamp = 0x6B03EBBC;
 constexpr uint32_t kUnitySizeOfImage = 0x02244000;
 constexpr uint32_t kDecipherCallRva = 0xE6ECD0;
 constexpr uint32_t kDecipherVerifyRva = 0xE6ECF0;
+constexpr uint32_t kPaddingCopyRva = 0xBAA9E2;
+constexpr uint32_t kPaddingReadRva = 0xBAAA2F;
+constexpr uint32_t kShuffleCopyRva = 0x130DE9;
 constexpr uint32_t kClientTimeDateStamp = 0x6B085386;
 constexpr uint32_t kClientSizeOfImage = 0x07E96000;
 

@@ -383,7 +383,7 @@ below, and `loader\build\<build>\` holds that build's outputs. Move the loose fi
 2. `sitescan` against a directory holding the **decrypted** GameAssembly plus the client's
    `UnityPlayer.dll`. Against the shipped client it prints the Unity sites and then
    `the metadata sites were not recovered`, because the code it scans for is still enciphered.
-   Hardlink the two files into a scratch directory and point it there. It prints 13 of the
+   Hardlink the two files into a scratch directory and point it there. It prints 16 of the
    constants `dll/build_profile.h` needs.
 3. `metadec <packed> --report`. If it prints the build string and then
    `invalid metadata layout: metadata sections overlap`, the packer lifted a different set of
@@ -402,7 +402,7 @@ below, and `loader\build\<build>\` holds that build's outputs. Move the loose fi
    with `--dry-run` first. Expect `38 thunks`, `0 refused`, `0 disagree`, and the same three
    APIs reported as guarding nothing (`gc_is_heap_ptr`, `is_debugger_attached`, `type_equals`).
    It writes `src/exports.*` and `src/guards.*`.
-7. `dll/build_profile.h`. Thirteen constants come from sitescan. `kIl2CppInitRva` and
+7. `dll/build_profile.h`. Sixteen constants come from sitescan. `kIl2CppInitRva` and
    `kIl2CppInitUtf16Rva` are in the export map under their real names. `kTypeDefReadRva` and
    `kWidthsRva` are found as described in **Finding the typedef reader** below. The Doorstop three
    describe `winhttp.dll`, so a client update leaves them alone. Then run

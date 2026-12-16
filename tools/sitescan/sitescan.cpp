@@ -210,6 +210,21 @@ bool unity_sites(const Image& img, uint32_t& call_site, uint32_t& verify_site) {
 	return true;
 }
 
+// The one place .text holds these bytes, or 0.
+uint32_t only_match(const Image& img, const std::vector<uint8_t>& bytes) {
+	const pe::Section* text = img.section("text");
+	uint32_t found = 0;
+	for (uint32_t rva = text->va; rva + bytes.size() <= text->va + text->vsize; ++rva) {
+		const uint8_t* p = img.at(rva, (uint32_t)bytes.size());
+		if (!p || memcmp(p, bytes.data(), bytes.size()) != 0)
+			continue;
+		if (found)
+			return 0;
+		found = rva;
+	}
+	return found;
+}
+
 // The sites in MetadataCache::Initialize the proxy edits when a stock image is shipped. They all
 // hang off the check on the key blob's location, four compares against fixed bounds that read as
 // nothing else in the image.
@@ -364,6 +379,13 @@ int main(int argc, char** argv) {
 	printf("constexpr uint32_t kUnitySizeOfImage   = 0x%08X;\n", up.size_of_image);
 	printf("constexpr uint32_t kDecipherCallRva    = 0x%X;\n", call_site);
 	printf("constexpr uint32_t kDecipherVerifyRva  = 0x%X;\n", verify_site);
+	// The stock bytes of kTableCopies in dll/runtime.cpp. A site that prints 0 has changed.
+	printf("constexpr uint32_t kPaddingCopyRva = 0x%X;\n",
+	       only_match(up, {0x48, 0x8B, 0x70, 0x10, 0x0F, 0xB7, 0x48, 0x08, 0x4C, 0x8B, 0x20, 0x48, 0xC1, 0xE6, 0x03, 0x48, 0xC1, 0xFE, 0x03}));
+	printf("constexpr uint32_t kPaddingReadRva = 0x%X;\n",
+	       only_match(up, {0x41, 0x8B, 0x45, 0x78, 0x48, 0x8B, 0x0C, 0xC7}));
+	printf("constexpr uint32_t kShuffleCopyRva = 0x%X;\n",
+	       only_match(up, {0x48, 0x8B, 0x58, 0x10, 0x4C, 0x8B, 0x28, 0x48, 0xC1, 0xE3, 0x03, 0x48, 0xC1, 0xFB, 0x03}));
 	if (have_ga) {
 		printf("constexpr uint32_t kClientTimeDateStamp = 0x%08X;\n", ga.stamp);
 		printf("constexpr uint32_t kClientSizeOfImage   = 0x%08X;\n", ga.size_of_image);

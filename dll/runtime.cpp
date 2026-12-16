@@ -154,6 +154,50 @@ bool neuter_section_patcher(HMODULE up) {
 	return true;
 }
 
+struct CodeEdit {
+	uint32_t rva;
+	const char* what;
+	size_t size;
+	uint8_t stock[19];
+	uint8_t edited[19];
+};
+
+// The player pads and shuffles web request bodies with numbers from a random table. The table has
+// one number per byte of the largest body so far, 38 MB once the game data has loaded, and every
+// request copies all of it twice on the main thread. These edits copy only the numbers it reads.
+constexpr CodeEdit kTableCopies[] = {
+    // movzx ecx, word [rax+8]; mov r12, [rax]; mov eax, [r13+78h]; lea r12, [r12+rax*8]; push 1; pop rsi
+    {kPaddingCopyRva, "padding copy", 19,
+     {0x48, 0x8B, 0x70, 0x10, 0x0F, 0xB7, 0x48, 0x08, 0x4C, 0x8B, 0x20, 0x48, 0xC1, 0xE6, 0x03, 0x48, 0xC1, 0xFE, 0x03},
+     {0x0F, 0xB7, 0x48, 0x08, 0x4C, 0x8B, 0x20, 0x41, 0x8B, 0x45, 0x78, 0x4D, 0x8D, 0x24, 0xC4, 0x6A, 0x01, 0x5E, 0x90}},
+    // mov rcx, [rdi]
+    {kPaddingReadRva, "padding read", 8,
+     {0x41, 0x8B, 0x45, 0x78, 0x48, 0x8B, 0x0C, 0xC7},
+     {0x48, 0x8B, 0x0F, 0x0F, 0x1F, 0x44, 0x00, 0x00}},
+    // mov r13, [rax]; lea r13, [r13+r12*8]; mov ebx, esi; xor r12d, r12d
+    {kShuffleCopyRva, "shuffle copy", 15,
+     {0x48, 0x8B, 0x58, 0x10, 0x4C, 0x8B, 0x28, 0x48, 0xC1, 0xE3, 0x03, 0x48, 0xC1, 0xFB, 0x03},
+     {0x4C, 0x8B, 0x28, 0x4F, 0x8D, 0x6C, 0xE5, 0x00, 0x8B, 0xDE, 0x45, 0x33, 0xE4, 0x66, 0x90}},
+};
+
+// The game works without these edits, so a player they do not fit is left as it is.
+void trim_table_copies(HMODULE up) {
+	uint8_t* base = (uint8_t*)up;
+	for (const CodeEdit& edit : kTableCopies)
+		if (memcmp(base + edit.rva, edit.stock, edit.size) != 0) {
+			logf("unityplayer: 0x%X is not the %s, request tables are copied whole", edit.rva, edit.what);
+			return;
+		}
+
+	for (const CodeEdit& edit : kTableCopies)
+		if (!write_code(base + edit.rva, edit.edited, edit.size, edit.what)) {
+			for (const CodeEdit& undo : kTableCopies)
+				write_code(base + undo.rva, undo.stock, undo.size, "table copy rollback");
+			return;
+		}
+	logf("unityplayer: request table copies trimmed");
+}
+
 bool hook_unity_player(HMODULE up) {
 	if (unity_stage.state() == InitState::Ready)
 		return true;
@@ -163,6 +207,7 @@ bool hook_unity_player(HMODULE up) {
 		unity_stage.finish(false);
 		return false;
 	}
+	trim_table_copies(up);
 
 	Import table[] = {
 	    {"ADVAPI32.dll", "OpenSCManagerA", (void*)hook_OpenSCManagerA, (void**)&real_OpenSCManagerA},
