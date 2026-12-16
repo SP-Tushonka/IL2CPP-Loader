@@ -40,7 +40,13 @@ struct CodePatch {
 #include "patches/airdrop.h"
 #include "patches/anticheat.h"
 #include "patches/balaclava_spawn.h"
+#include "patches/bot_aim_move.h"
+#include "patches/bot_head_search.h"
+#include "patches/btr_suspension.h"
+#include "patches/cover_list_preload.h"
+#include "patches/dead_body_check.h"
 #include "patches/files_checker.h"
+#include "patches/hands_transform_sync.h"
 #include "patches/hw_info.h"
 #include "patches/invincible_balaclava.h"
 #include "patches/metrics.h"
@@ -65,4 +71,11 @@ inline const CodePatch* const kPatches[] = {
 	&kEnsureSize,
 	&kEnsureChecksum,
 	&kAirdropVelocity,
+	&kBtrSuspension,
+	&kHandsTransformSync,
+	&kBotAimMove,
+	&kUnderbarrelAimMove,
+	&kBotHeadSearch,
+	&kDeadBodyCheck,
+	&kCoverListPreload,
 };

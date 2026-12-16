@@ -101,14 +101,21 @@ applies them to an existing decrypted image, and with `-d` and `--stock` also wr
 | `ensure-size` | `ConsistencyController.EnsureSize` | Same. |
 | `ensure-checksum` | `ConsistencyController.EnsureChecksum` | Same. |
 | `airdrop-velocity` | `ServerAirDrop.ManualUpdate` | Skips the engine call that zeroes the crate's velocity every tick. The crate's body is kinematic, so each call made Unity log "Setting linear velocity of a kinematic body is not supported". |
+| `btr-suspension` | `VehicleSuspension.<DisableSuspension>d__21.MoveNext` | Unregisters the BTR's body from physics when its suspension goes off. The game only registers it, so physics kept simulating every frame after the BTR had stopped. |
+| `hands-transform-sync` | `Player.ArmsLateUpdate` | Keeps syncing transforms to physics for the local player without a hands controller. Looting a dead host's weapon removed the controller, and bots fell through the ground for the rest of a Fika raid. |
+| `bot-aim-move` | `BotAimingData.Move` | Uses the frame time of 60 FPS when deciding whether a bot moves while aiming. With the real frame time scavs lost their aim penalty above 100 FPS. |
+| `underbarrel-aim-move` | `UnderbarrelLauncherBotAiming.Move` | Same for underbarrel launchers. |
+| `bot-head-search` | `ColliderExtrusion.RefreshNeighbours` | Gives the search for colliders around a head a radius of at least 1 mm. Bots have that collider switched off, so every bot searched with a radius of zero each frame, which is many times slower in PhysX. |
+| `dead-body-check` | `BotDeadBodyWork.CheckBodies` | Checks the distance to the nearest body before the path to it. Idle bots calculated a full path every 3 seconds, often several in one frame, and then dropped it because the body was out of sight range. |
+| `cover-list-preload` | `BotsController.Init` | Prepares the cover point lists of 60 bots instead of 30 while the raid loads. Every later bot built its own list when it spawned, and the 38th also made all cover point tables grow, which allocated about 125 MB in one frame on Streets. |
 
 A replacement can call or jump to another method. Each `{n}` in it is the rel32 to `targets[n]`, worked
 out from `methods.tsv` when the patch is applied, so those patches need no change when code moves. A
 target may share its body with other methods, only the patched method's own body must be its own.
 
-All sixteen were written against 48982 and fit 48914 unchanged at its own addresses, so a point
-revision that only moves code needs nothing. The spawn checks match the mask by its name key rather than
-through `ItemTemplateIds`, so a search for that field does not find them. Search the client for the
+The patches up to `ensure-checksum` were written against 48982 and fit 48914 unchanged at its own
+addresses, so a point revision that only moves code needs nothing. The spawn checks match the mask by its
+name key rather than through `ItemTemplateIds`, so a search for that field does not find them. Search the client for the
 string `58ac60eb86f77401897560ff Name` as well when checking a new build.
 
 ### Checking and redoing a patch for a new build
