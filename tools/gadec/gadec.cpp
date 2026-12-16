@@ -476,7 +476,18 @@ DWORD function_end(const std::vector<uint8_t>& file, const Image& file_img, DWOR
 		else
 			hi = mid;
 	}
-	return lo < count && table[lo].BeginAddress == rva ? table[lo].EndAddress : 0;
+	if (lo == count || table[lo].BeginAddress != rva)
+		return 0;
+
+	// A function that saves a register partway through continues in chained entries
+	DWORD end = table[lo].EndAddress;
+	for (++lo; lo < count && table[lo].BeginAddress == end; ++lo) {
+		const int64_t info = raw_offset(file_img, table[lo].UnwindData);
+		if (info < 0 || info >= (int64_t)file.size() || !((file[info] >> 3) & UNW_FLAG_CHAININFO))
+			break;
+		end = table[lo].EndAddress;
+	}
+	return end;
 }
 
 enum class PatchState { Missing, Ambiguous, Mismatch, Pending, Applied };
