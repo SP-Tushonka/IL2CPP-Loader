@@ -100,7 +100,7 @@ applies them to an existing decrypted image, and with `-d` and `--stock` also wr
 | `ensure-availability` | `ConsistencyController.EnsureAvailability` | Same. |
 | `ensure-size` | `ConsistencyController.EnsureSize` | Same. |
 | `ensure-checksum` | `ConsistencyController.EnsureChecksum` | Same. |
-| `airdrop-velocity` | `ServerAirDrop.ManualUpdate` | Skips the engine call that zeroes the crate's velocity every tick. The crate's body is kinematic, so each call made Unity log "Setting linear velocity of a kinematic body is not supported". |
+| `airdrop-velocity` | `ClientAirDrop.ManualUpdate` | Skips the engine call that zeroes the crate's velocity every tick. The crate's body is kinematic, so each call made Unity log "Setting linear velocity of a kinematic body is not supported". The call comes from `ServerAirDrop.ManualUpdate`, which is inlined here and has no callers of its own. |
 | `btr-suspension` | `VehicleSuspension.<DisableSuspension>d__21.MoveNext` | Unregisters the BTR's body from physics when its suspension goes off. The game only registers it, so physics kept simulating every frame after the BTR had stopped. |
 | `hands-transform-sync` | `Player.ArmsLateUpdate` | Keeps syncing transforms to physics for the local player without a hands controller. Looting a dead host's weapon removed the controller, and bots fell through the ground for the rest of a Fika raid. |
 | `bot-aim-move` | `BotAimingData.Move` | Uses the frame time of 60 FPS when deciding whether a bot moves while aiming. With the real frame time scavs lost their aim penalty above 100 FPS. |
