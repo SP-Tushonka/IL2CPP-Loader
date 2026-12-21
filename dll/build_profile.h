@@ -53,34 +53,4 @@ struct IcallAlias {
 	const char* engine;
 	const char* registered;
 };
-constexpr IcallAlias kIcallAliases[] = {
-	{"UnityEngine.GUI::FocusWindow", "5YYhTCgWEF0xpAbdh2fcLnoC0baN"},
-	{"UnityEngine.GUI::UnfocusWindow", "gFkJRytjM2yoffGLMNvqhEI33VqRI0"},
-	{"UnityEngine.GUI::DragWindow_Injected", "ffQnnxZJA0AtyaYFQb6mgI3L9iKfG5uA1Tbr"},
-	{"UnityEngine.GUI::SetNextControlName_Injected", "KSbB0mHLzVrWAUZt289tfkAfG5f1V1nsa4IjxjWARctD"},
-	{"UnityEngine.GUI::FocusControl_Injected", "iUJceTRPtaBqvVzzJMaJFin02UB73oud8ExpW5"},
-	{"UnityEngine.GUI::GetNameOfFocusedControl_Injected", "GhaBLUpYUqQ6ISZcDa2aYtuvgIJUQ9g7wx6GsH6jepKvvFs71"},
-	{"UnityEngine.GUI::Internal_GetTooltip_Injected", "qpENTeC8DcN63diw6cyfKk5ACURbpdgiQlZPBV0iQt626"},
-	{"UnityEngine.GUI::Internal_SetTooltip_Injected", "yRpz7QwMJebiL6Z3XNkUKXN4e2w4wAJZ9Sbl9XbbNxycV"},
-	{"UnityEngine.GUI::Internal_GetMouseTooltip_Injected", "oLWMk8wrtrS9oJbjy358Xf8RjWzmMKYWJIyAkCyHMdLODbLxjP"},
-	{"UnityEngine.GUIUtility::InternalWindowToScreenPoint_Injected", "gORzgBDI6MWbxxbkKZK9YcafQchCLKNrqN2ov9gv9nslYsJbIzLQurT81AoH"},
-	{"UnityEngine.GUIUtility::InternalScreenToWindowPoint_Injected", "yNA6FzDaXzpZtbWpeFzHUFw56MLcd2xZOhJ2KcRZWf122Ti1yxRLUEwCBqht"},
-	{"UnityEngine.GUIClip::ClipToWindow_Vector2_Injected", "eO3s8ZXPxSKF9zTu7mjgbHueukiZbsdT8KftPuaXORxhN1MyNJ"},
-	{"UnityEngine.GUIClip::Clip_Vector2_Injected", "38v1LwJDHkGj8YZTcaubCkopfhTnCREWLmrm3ICwwg"},
-	{"UnityEngine.GUIClip::Unclip_Vector2_Injected", "Enat9gppQzGCAmHISvA7NPmcKn06xdCiGQTNLy58xh2d"},
-	{"UnityEngine.GUIUtility::AlignRectToDevice_Injected", "PiR3FgONPvC2ALsJK1QOLm3OWNfLvx6c7lgz9v2gXgzoFwrDxz"},
-	{"UnityEngine.Texture2D::GetPixelImpl_Injected", "WnB1wKQIagZMYvct9asfeQbn6rWF9amuBuAn14d0SeEh"},
-	{"UnityEngine.Cubemap::GetPixelImpl_Injected", "jsKCKxeL67VHSNhRgAS7H1IPT9ecpmBuOEniuc6fyT"},
-	{"UnityEngine.AI.NavMesh::Raycast_Injected", "4ihqI2Pnb0U8BrPuUTwvGFxpFD1xBvhXZU3YfiT5"},
-	{"UnityEngine.AI.NavMeshPath::GetCornersNonAlloc_Injected", "Bd6Z5lkpnF4DhU296OdgJfVA19Cju5FrzrOYYf1uCbfA3NgKXtRqvaz"},
-	{"UnityEngine.Physics::CheckCapsule_Internal_Injected", "p93JxMlnh8TDwdFvrKFOmO4fCwA2JRWmg885YqZ64yxVdjrMn63"},
-	{"UnityEngine.Time::get_unscaledTimeAsDouble", "lE9dEsHLt2UCXJ4uMK7kFWXOrTDrzrdk8pTl6fixuG"},
-	{"UnityEngine.AssetBundle::LoadFromMemoryAsync_Internal_Injected", "HiRAhPWtupcSMJ8QLdJ5MBNegEBl0QO80LxnYkXim8Ph6OuqCmQV1koh3aqCfk"},
-	{"UnityEngine.LineRenderer::get_numCapVertices_Injected", "Yl3Q2X0F7weOrDd51v7NKceyrVhKOwlHPDlaEBK55Ruf7RjKdYZD9"},
-	{"UnityEngine.LineRenderer::set_numCapVertices_Injected", "DjymETwYi7rQ8tn976d8OIKACBufiTHVP4Udn2RLFyOZVTicTE7k3"},
-	{"UnityEngine.SceneManagement.SceneManagerAPIInternal::GetNumScenesInBuildSettings", "s25giWidi3TEuDfCbVMbXiBweQe19imDby8EYZ98oEd1XvbI5Wn7pCwhYEcb2LsL8MFEHytmzcKkEfgg"},
-	{"UnityEngine.SceneManagement.SceneUtility::GetScenePathByBuildIndex_Injected", "fGwdx7vOwQBippUJnL8QpppYq1bd9oS58WbPXSz8pEsP0O2i04oWJFSkJsDGRPecyUN9ddEKJtj"},
-	{"UnityEngine.SceneManagement.SceneUtility::GetBuildIndexByScenePath_Injected", "deVmvB0fPRDF9Tlsnkpz9XBdy9OXPdpuRwoG8eMaSd8yvmyln87yjugds102dGXyiHyxGpqgqGF"},
-	{"UnityEngine.Application::get_consoleLogPath_Injected", "hIx4slv5s9kGYPY0smS41jMfr7JNRgQLcgQ2bQzuaUALLcTQtqgk"},
-};
 } // namespace loader

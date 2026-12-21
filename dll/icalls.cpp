@@ -30,8 +30,7 @@ Il2Cpp il2cpp{};
 uintptr_t resolver = 0;
 uintptr_t image_start = 0;
 uintptr_t image_end = 0;
-bool aliases_match_player = false;
-bool solved_match_player = false;
+bool names_match_player = false;
 
 constexpr uint32_t kInternalCall = 0x1000;
 
@@ -133,11 +132,7 @@ const char* aliased_name(const char* icall) {
 	if (!icall)
 		return nullptr;
 	const std::string_view method(icall, strcspn(icall, "("));
-	if (aliases_match_player)
-		for (const IcallAlias& alias : kIcallAliases)
-			if (method == alias.engine)
-				return alias.registered;
-	if (solved_match_player)
+	if (names_match_player)
 		for (const IcallAlias& alias : kIcallSolved)
 			if (method == alias.engine)
 				return alias.registered;
@@ -196,15 +191,11 @@ void wrap_icall_lookups(FARPROC* table) {
 	image_start = reinterpret_cast<uintptr_t>(g_game_assembly);
 	image_end = image_start + pe::rd32(g_game_assembly, pe::rd32(g_game_assembly, 0x3c) + 24 + 56);
 
-	// The alias names are only valid for the player they were matched in
-	if (const auto* up = reinterpret_cast<const uint8_t*>(GetModuleHandleW(L"UnityPlayer.dll"))) {
-		const uint32_t e = pe::rd32(up, 0x3c);
-		aliases_match_player = pe::rd32(up, e + 8) == kUnityTimeDateStamp && pe::rd32(up, e + 24 + 56) == kUnitySizeOfImage;
-		solved_match_player = pe::rd32(up, e + 8) == kIcallSolvedStamp;
-	}
-	if (!aliases_match_player || !solved_match_player)
-		logf("icall: UnityPlayer is not the build the alias names were made for, hand matched %s, solved %s",
-		     aliases_match_player ? "used" : "left out", solved_match_player ? "used" : "left out");
+	// The names of the table are only valid for the player they were solved for
+	if (const auto* up = reinterpret_cast<const uint8_t*>(GetModuleHandleW(L"UnityPlayer.dll")))
+		names_match_player = pe::rd32(up, pe::rd32(up, 0x3c) + 8) == kIcallSolvedStamp;
+	if (!names_match_player)
+		logf("icall: UnityPlayer is not the build the name table was made for, the table is left out");
 
 	// The export is a jump to the lookup every compiled wrapper calls
 	const auto* code = reinterpret_cast<const uint8_t*>(il2cpp.resolve_icall);
