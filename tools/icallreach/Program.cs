@@ -3,21 +3,21 @@ using Mono.Cecil.Cil;
 
 // Lists the engine icalls a mod can reach that the loader cannot answer.
 //
-// usage: icallreach [--by-name] <interop dir> <names.txt> <mod dll>...
+// usage: icallreach [--by-name] <interop dir> <icalls.tsv> <mod dll>...
 //
-// names.txt comes from `icallalias.py names`. --by-name is for a mod built against the Mono game,
+// icalls.tsv comes from `icallnames.py solve`. --by-name is for a mod built against the Mono game,
 // whose Unity references are matched to the interop methods of the same name.
 
 var byName = args.Contains("--by-name");
 var rest = args.Where(a => a != "--by-name").ToArray();
 if (rest.Length < 3)
 {
-    Console.Error.WriteLine("usage: icallreach [--by-name] <interop dir> <names.txt> <mod dll>...");
+    Console.Error.WriteLine("usage: icallreach [--by-name] <interop dir> <icalls.tsv> <mod dll>...");
     return 1;
 }
 
 var interopDir = rest[0];
-var answered = new HashSet<string>(File.ReadAllLines(rest[1]));
+var answered = new HashSet<string>(File.ReadLines(rest[1]).Select(line => line.Split('\t')[0]));
 var resolver = new DefaultAssemblyResolver();
 resolver.AddSearchDirectory(interopDir);
 resolver.AddSearchDirectory(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(interopDir))!, "core"));
