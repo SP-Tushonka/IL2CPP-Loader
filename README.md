@@ -81,7 +81,7 @@ the random name out of the method's compiled wrapper in GameAssembly, and resolv
   bodies Il2CppInterop rebuilds from `unity-libs`, such as `AssetBundle.LoadFromMemoryAsync` and
   `Time.unscaledTimeAsDouble`.
 - `tools/icallnames` names those, and `dll/icall_solved.h` holds the result with the stamp of the
-  player it was made for. On 48982 the table and the wrappers together answer 10,055 of the 11,151
+  player it was made for. On 48982 the table and the wrappers together answer 10,057 of the 11,151
   icalls a stock player registers.
 - A random name is as long as the real one, each character a random byte modulo 62 over
   `a-zA-Z0-9`, so nothing else ties it to the icall and no function of the name recovers it.
