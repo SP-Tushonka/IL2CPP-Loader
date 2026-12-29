@@ -271,11 +271,10 @@ below, and `loader\build\<build>\` holds that build's outputs. Move the loose fi
    `the metadata sites were not recovered`, because the code it scans for is still enciphered.
    Hardlink the two files into a scratch directory and point it there. It prints 16 of the
    constants `dll/build_profile.h` needs.
-3. `metadec <packed> --report`. If it prints the build string and then
-   `invalid metadata layout: metadata sections overlap`, the packer lifted a different set of
-   header bytes than `kHeader` in `src/packed.cpp` carries. Solve them, see **The lifted header
-   bytes** below, then rebuild metadec and rerun until the report ends with
-   `every section carries the record v107 states` and `image ends at <data end> of <file size>`.
+3. `metadec <packed> --report`. It solves the lifted header bytes itself, so this needs no source
+   change per build. The report ends with `every section carries the record v107 states` and
+   `image ends at <data end> of <file size>`. `the container did not decode` means the solve found
+   no layout, or more than one, see **The lifted header bytes** below.
 4. `metadec <packed> -o build\global-metadata.unpacked.dat -d build\global-metadata.dat.delta`.
 5. `tools\exportmap\exportmap.py <decrypted dir> <stock player> <reference GameAssembly> -o
    tools\exportmap\map-<build>.json`. All 246 export names are re-randomised every build, so this
@@ -352,32 +351,45 @@ reach before it is ever run.
 
 The packer removes bytes from the 396 byte header and pads the tail with as many zeroes.
 `positions(seed)` says which, and the count is always `396 - block`, so it is known exactly. The
-bytes themselves used to be captured once per build from the backend's `/client/metadata` answer.
-**They do not need capturing. The whole header is recoverable from the file.**
+bytes themselves used to be captured once per build from the backend's `/client/metadata` answer,
+then hand solved into `kHeader`. **`metadec` now solves them, so a port needs neither.**
+`solve_header` in `tools/metadec/packed_decode.cpp` does it, between the two cipher stages and
+putting the bytes back. `kHeader` in `src/packed.cpp` is left alone because `gafinish` still
+answers the client's fetch from it.
 
-- The surviving header bytes are in the file already, 336 of 396 on 48982.
+What pins the answer:
+
+- The surviving header bytes are in the file already, 336 of 396 on 48982, 344 on 49629.
 - The section order is `permuted(transform(seed))`, the same construction `v107.cpp` uses for the
-  `Il2CppTypeDefinition` field order, over 32 elements. On both 48914 and 48982 this reproduces
-  every offset in the table, the three empty sections included.
+  `Il2CppTypeDefinition` field order, over 32 elements.
 - Sections tile the file from byte 416, each one starting at the previous end rounded up to 4.
   The chain ends exactly at the packed file's length, and the decoded image is that plus the
   inserted count, so the tail holds that many dead zero bytes.
+- A boundary may carry four bytes of padding. 48982 and 49629 have none, 49581 has one after
+  `parameters`, so the solve allows it rather than requiring a flush fit.
 - An empty section records the offset of whichever section follows it.
 - `v107::verify`'s record sizes tie each shaped section's size to its count. Only six sections hold
   bytes or strings rather than records.
-- That leaves `attributeData` and `stringLiteralData`. `attributeDataRanges`' last entry is a
-  sentinel whose `startOffset` is the real `attributeData` length, which is its **count**, and its
-  **size** is that rounded up to 4. `stringLiterals` is a monotonic offset array with a trailing
-  sentinel, so its last entry is `stringLiteralData`'s size and its distinct count is that
-  section's count.
+- `stringLiterals` is a monotonic offset array starting at zero, `strings` ends in a NUL, and both
+  are checked against the data rather than assumed.
+- `attributeDataRanges`' last entry is a sentinel whose `startOffset` is the real `attributeData`
+  length, which is its **count**, and its **size** is that rounded up to 4.
+- `stringLiteralData`'s count is one less than `stringLiterals`'.
+- The type index width is not assumed. All three are tried and only one survives.
 
-Write the solved 396 bytes into `kHeader` in `src/packed.cpp` and rebuild. Only the bytes at the
-sampled positions are ever read, so the rest of that array is documentation. Keep bytes 0..7 zero,
-and byte 8 at 1.
+`strings`' count is not the number of NUL bytes in its section. The section is NUL padded, so
+counting zeroes overshoots, by 839 on 48982. It comes from its own surviving bytes instead.
 
-Worth doing properly: `metadec` should solve this itself and drop `kHeader`, which would make the
-metadata step need no source change at all per build. The checks above are strong enough to assert
-on, and the report would then either solve or say which constraint failed.
+The solve is only accepted when exactly one layout fits. `the container did not decode` means none
+did or several did, which is the signal that a build changed something the list above relies on.
+
+The regression test is 48982, whose header the repo already carries. metadec recovers all 60 of
+its lifted bytes from the packed file alone and writes an image identical to the installed one:
+
+    metadec DEV\...\Metadata\global-metadata.dat.orig -o out.dat
+
+`global-metadata.dat.orig` is the only packed copy left after `install.bat` overwrites the live
+file, so keep it.
 
 ### Finding the typedef reader
 
