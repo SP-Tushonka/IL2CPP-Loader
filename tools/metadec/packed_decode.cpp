@@ -1,8 +1,9 @@
-// Unpacking a 1.3.5 image, which the proxy never does, so it stays out of the DLL.
+// Unpacking a 1.3.5 image. The proxy never does this, it loads the image metadec has already
+// fixed, so none of this is built into the DLL.
 #include <cstring>
 #include <unordered_map>
 
-#include "packed.h"
+#include "../../src/packed.h"
 
 namespace packed {
 

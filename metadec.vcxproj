@@ -70,8 +70,8 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="tools\metadec\main.cpp" />
+    <ClCompile Include="tools\metadec\packed_decode.cpp" />
     <ClCompile Include="src\packed.cpp" />
-    <ClCompile Include="src\packed_decode.cpp" />
     <ClCompile Include="src\v107.cpp" />
   </ItemGroup>
   <ItemGroup>
