@@ -1,6 +1,6 @@
 // 1.3.5 keeps global-metadata.dat packed on disk and asks the backend for the bytes the packer
-// lifted out of the section table. Which bytes they are is decided by the file's own seed, so the
-// original header is carried here and the request is answered without a backend.
+// lifted out of the section table. The proxy never sees that request, because the tooling unpacks
+// the file first and the client loads a stock image.
 #pragma once
 #include <cstdint>
 #include <string>
@@ -14,19 +14,11 @@ constexpr int kPoolLast   = kHeaderSize - 1;
 constexpr int kPoolSize   = kPoolLast - kPoolFirst + 1;
 constexpr int kMaxAnswer  = 80;
 
-// The original section table, 32 triples of offset, size and count from byte 12 on. The first two
-// dwords are the packer's own and the loader zeroes them, so they are left out.
-extern const uint8_t kHeader[kHeaderSize];
-
 // 1.3.5 changed these from the 1.1 set. The seed comes from the key blob the file carries.
 uint32_t transform(uint32_t x);
 
-// Fills `out` with the header bytes the seed asks for and returns how many, or 0 when the count
-// does not fit. The client samples positions the same way and sorts them, so the bytes go back in
-// ascending position order.
-uint32_t answer(uint32_t seed, uint8_t* out, uint32_t room);
-
-// The positions themselves, ascending, which the unpacker needs as well.
+// The positions the seed samples, ascending. The client sorts them the same way, so bytes written
+// back in this order land where it expects them.
 uint32_t positions(uint32_t seed, int* out, uint32_t room);
 
 bool plausible_block(uint32_t offset, uint32_t length);
@@ -43,6 +35,9 @@ struct Decoded {
     // The key blob with its dword permutation undone, which is the seed followed by the build
     // string. The client writes this over the raw blob, so the image it loads carries it decoded.
     std::vector<uint8_t> key;
+    // The section table as it stood before the packer lifted bytes out of it, solved from the
+    // file. Bytes 0 to 7 are the packer's own dwords and stay zero.
+    uint8_t header[kHeaderSize] = {};
 };
 
 struct Section {

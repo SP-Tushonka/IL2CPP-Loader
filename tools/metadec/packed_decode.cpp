@@ -556,13 +556,12 @@ bool decode(std::vector<uint8_t>& buf, Decoded& out) {
     const std::vector<uint8_t> ks = keystream(reduced, n);
     for (size_t i = kHeaderSpan; i < n; ++i) buf[i] ^= ks[i];
 
-    uint8_t header[kHeaderSize];
-    if (!solve_header(buf, at, count, out.seed, header)) return false;
+    if (!solve_header(buf, at, count, out.seed, out.header)) return false;
 
     buf.resize(n + count);
     for (uint32_t i = 0; i < count; ++i) {
         memmove(buf.data() + at[i] + 1, buf.data() + at[i], buf.size() - at[i] - 1);
-        buf[at[i]] = header[at[i]];
+        buf[at[i]] = out.header[at[i]];
     }
     out.inserted = count;
     return true;

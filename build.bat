@@ -36,7 +36,7 @@ if exist tools\hdiffz\hdiffz.exe (
     echo hdiffz.exe is optional and missing; metadec -d requires --hdiffz or a copy beside metadec.exe.
 )
 
-cl /nologo /std:c++20 /O2 /EHsc /W3 /Fe:build\gafinish.exe /Fo:build\ tools\gafinish\gafinish.cpp src\gareg.cpp src\packed.cpp
+cl /nologo /std:c++20 /O2 /EHsc /W3 /Fe:build\gafinish.exe /Fo:build\ tools\gafinish\gafinish.cpp src\gareg.cpp src\packed.cpp tools\metadec\packed_decode.cpp
 if errorlevel 1 exit /b 1
 
 dotnet build tools\idanames\idanames.csproj -c Release --nologo -v q

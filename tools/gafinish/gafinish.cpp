@@ -70,6 +70,9 @@ uint8_t** find_registration_slot(uint8_t* module) {
 uint8_t* g_module = nullptr;
 std::vector<uint8_t> g_packed;
 std::vector<uint8_t> g_value;
+// The section table solved out of the shipped file, empty when the client already holds a stock
+// image. A stock image never asks for the lifted bytes.
+std::vector<uint8_t> g_header;
 uint8_t* g_buffer = nullptr;
 size_t g_buffer_size = 0;
 size_t g_answer_size = 0;
@@ -188,16 +191,23 @@ uint8_t* __fastcall fake_read(int64_t /*a1*/, uint64_t* size, uint32_t* hash) {
 char __fastcall fake_fetch(void* version, uint32_t seed, uint32_t pick, uint8_t** out) {
 	wprintf(L"fetch   version arg %p, seed %u, pick %u\n", version, seed, pick);
 
-	// With no value on the command line the loader gets the one the proxy ships, which is the
-	// check that the shipped header and sampler agree with this client.
+	// With no value on the command line the loader gets the one solved out of the shipped file,
+	// which is the check that the solve and the sampler agree with this client.
 	uint8_t own[packed::kMaxAnswer];
 	const uint8_t* src = g_value.data();
 	size_t count = g_value.size();
 	if (g_value.empty()) {
-		count = packed::answer(seed, own, sizeof own);
-		src = own;
+		if (g_header.empty()) {
+			fwprintf(stderr, L"the shipped file is not packed, so pass the value on the command line\n");
+			return 0;
+		}
+		int at[packed::kMaxAnswer];
+		count = packed::positions(seed, at, (uint32_t)sizeof own);
 		if (count == 0)
 			return 0;
+		for (size_t i = 0; i < count; ++i)
+			own[i] = g_header[at[i]];
+		src = own;
 	}
 
 	uint8_t* block = (uint8_t*)malloc(count);
@@ -211,7 +221,7 @@ char __fastcall fake_fetch(void* version, uint32_t seed, uint32_t pick, uint8_t*
 	g_answer_size = count;
 
 	wprintf(L"fetch   handed the loader %zu bytes%s\n", count,
-	        g_value.empty() ? L" from the shipped header" : L" from the command line");
+	        g_value.empty() ? L" from the solved header" : L" from the command line");
 	return 1;
 }
 
@@ -352,6 +362,17 @@ int wmain(int argc, wchar_t** argv) {
 	}
 	wprintf(L"input   %s (%zu bytes), value %zu bytes\n", meta.c_str(), g_packed.size(), g_value.size());
 	g_buffer_size = g_packed.size() + 0x1000;
+
+	if (packed::is_packed(g_packed.data(), g_packed.size())) {
+		std::vector<uint8_t> copy = g_packed;
+		packed::Decoded decoded;
+		if (!packed::decode(copy, decoded)) {
+			fwprintf(stderr, L"the shipped file did not decode\n");
+			return 1;
+		}
+		g_header.assign(decoded.header, decoded.header + packed::kHeaderSize);
+		wprintf(L"solved  the section table of build %hs from the shipped file\n", decoded.version.c_str());
+	}
 
 	SetDllDirectoryW(dir.c_str());
 	HMODULE ga = LoadLibraryW((dir + L"\\GameAssembly.dll").c_str());
